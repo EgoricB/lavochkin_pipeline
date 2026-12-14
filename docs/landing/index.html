@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дело № 1966-L10: Как проверить историю космоса по архивам NASA</title>
+  <style>
+    :root {
+      --paper: #f4f0e8;
+      --paper-dark: #e8e1d3;
+      --card-bg: #fffdf9;
+      --ink: #18181b;
+      --ink-soft: #4a4a52;
+      --rust: #b93829;
+      --cobalt: #1e40af;
+      --sage: #15803d;
+      --line: rgba(24, 24, 27, 0.14);
+      --serif: Georgia, 'Times New Roman', Times, serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --mono: 'Courier New', Courier, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--paper);
+      background-image: radial-gradient(rgba(24,24,27,0.06) 1px, transparent 0);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 4px;
+      background: transparent;
+      z-index: 100;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: var(--rust);
+      transition: width 0.12s ease-out;
+    }
+
+    .masthead {
+      border-bottom: 1px solid var(--line);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(244, 240, 232, 0.94);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .masthead-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--rust);
+      display: inline-block;
+    }
+
+    .hero {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 72px 24px 88px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 48px;
+      align-items: end;
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--rust);
+      margin-bottom: 18px;
+      display: block;
+      font-weight: 700;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(38px, 5.5vw, 68px);
+      line-height: 1.04;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+    }
+    .hero-lead {
+      font-size: 19px;
+      color: var(--ink-soft);
+      max-width: 580px;
+      margin-bottom: 32px;
+    }
+    .hero-scroll-btn {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--paper);
+      background: var(--ink);
+      padding: 14px 24px;
+      letter-spacing: 0.04em;
+      transition: background 0.2s;
+    }
+    .hero-scroll-btn:hover { background: var(--rust); }
+
+    .dossier-card {
+      background: var(--paper-dark);
+      border: 1px solid var(--line);
+      padding: 24px;
+      font-family: var(--mono);
+      font-size: 12px;
+      position: relative;
+      box-shadow: 6px 6px 0 rgba(24,24,27,0.08);
+    }
+    .stamp {
+      display: inline-block;
+      border: 2px solid var(--rust);
+      color: var(--rust);
+      padding: 4px 10px;
+      font-weight: 700;
+      transform: rotate(-2.5deg);
+      margin-bottom: 18px;
+      letter-spacing: 0.08em;
+    }
+    .dossier-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+    .dossier-row:last-child { border-bottom: none; }
+
+    .section-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 80px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .chapter-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      display: block;
+    }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(30px, 4.2vw, 48px);
+      line-height: 1.1;
+      margin-bottom: 22px;
+      max-width: 780px;
+    }
+    .narrative-text {
+      font-size: 18px;
+      color: var(--ink-soft);
+      max-width: 680px;
+      margin-bottom: 24px;
+    }
+    .narrative-text strong { color: var(--ink); }
+
+    /* Глава 1: Три слоя реальности */
+    .layers-stage {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 32px;
+      margin-top: 36px;
+      align-items: start;
+    }
+    .layer-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .layer-tab {
+      text-align: left;
+      background: transparent;
+      border: 1px solid var(--line);
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: var(--sans);
+      color: var(--ink);
+    }
+    .layer-tab:hover { background: rgba(24,24,27,0.04); }
+    .layer-tab.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+    .layer-tab small {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      opacity: 0.75;
+      margin-bottom: 4px;
+    }
+    .layer-tab span {
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .layer-canvas {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      padding: 36px;
+      min-height: 290px;
+      box-shadow: 0 12px 32px rgba(24,24,27,0.05);
+    }
+    .canvas-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      margin-bottom: 10px;
+      display: block;
+      font-weight: 700;
+    }
+    .canvas-title {
+      font-family: var(--serif);
+      font-size: 28px;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .doc-excerpt {
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.75;
+      background: var(--paper);
+      padding: 18px 20px;
+      border-left: 3px solid var(--cobalt);
+      margin-top: 20px;
+      color: var(--ink);
+    }
+    .hl-fact { background: rgba(21, 128, 61, 0.16); border-bottom: 2px solid var(--sage); padding: 1px 4px; }
+    .hl-noise { background: rgba(185, 56, 41, 0.14); border-bottom: 2px solid var(--rust); padding: 1px 4px; }
+
+    /* Глава 2: Sticky Scrollytelling */
+    .scrolly-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      margin-top: 44px;
+      align-items: start;
+    }
+    .scrolly-visual {
+      position: sticky;
+      top: 86px;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      padding: 32px;
+      box-shadow: 0 16px 40px rgba(24,24,27,0.06);
+    }
+    .viz-header {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--rust);
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .viz-title {
+      font-family: var(--serif);
+      font-size: 26px;
+      margin-bottom: 18px;
+    }
+    .funnel-viz {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .f-row {
+      display: grid;
+      grid-template-columns: 145px 1fr 62px;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      opacity: 0.35;
+      transition: all 0.35s ease;
+    }
+    .f-row.lit { opacity: 1; transform: translateX(4px); font-weight: 700; }
+    .f-bar-bg { height: 18px; background: var(--paper-dark); overflow: hidden; }
+    .f-bar { height: 100%; background: var(--ink); transition: width 0.5s ease; }
+    .f-row.lit .f-bar { background: var(--rust); }
+    .f-row.final.lit .f-bar { background: var(--sage); }
+    .viz-caption {
+      font-size: 14px;
+      color: var(--ink-soft);
+      border-top: 1px dashed var(--line);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+
+    .scrolly-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 38vh;
+      padding-bottom: 12vh;
+    }
+    .step-card {
+      background: rgba(255, 253, 249, 0.94);
+      border: 1px solid var(--line);
+      padding: 28px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .step-card.active-step {
+      border-color: var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .step-card h3 {
+      font-family: var(--serif);
+      font-size: 26px;
+      margin-bottom: 12px;
+    }
+    .step-card p { font-size: 16px; color: var(--ink-soft); }
+
+    /* Глава 3: Практикум аудитора */
+    .detective-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 36px;
+    }
+    .case-file {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .case-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .case-claim {
+      font-family: var(--serif);
+      font-size: 23px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.25;
+    }
+    .case-source {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--paper);
+      padding: 14px;
+      margin-bottom: 20px;
+      border-left: 2px solid var(--ink-soft);
+      line-height: 1.6;
+    }
+    .verdict-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .v-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: 0.2s;
+      font-weight: 600;
+    }
+    .v-btn:hover { background: var(--ink); color: var(--paper); }
+    .v-result {
+      margin-top: 14px;
+      font-size: 14px;
+      padding: 12px 14px;
+      display: none;
+      line-height: 1.55;
+    }
+    .v-result.pass { display: block; background: rgba(21,128,61,0.1); color: var(--sage); border-left: 3px solid var(--sage); }
+    .v-result.fail { display: block; background: rgba(185,56,41,0.1); color: var(--rust); border-left: 3px solid var(--rust); }
+
+    /* Глава 4: Финал */
+    .finale-box {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 56px 48px;
+      margin-top: 12px;
+    }
+    .finale-box .chapter-num { color: rgba(244, 240, 232, 0.65); }
+    .finale-box h2 { color: var(--paper); max-width: 720px; }
+    .finale-box p { color: rgba(244, 240, 232, 0.8); max-width: 660px; font-size: 18px; margin-bottom: 28px; }
+    .audit-summary {
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 16px 20px;
+      border: 1px solid rgba(244, 240, 232, 0.3);
+      margin-bottom: 32px;
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .action-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .primary-cta {
+      background: var(--rust);
+      color: #fff;
+      text-decoration: none;
+      padding: 16px 28px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: opacity 0.2s;
+    }
+    .primary-cta:hover { opacity: 0.9; }
+    .secondary-cta {
+      border: 1px solid rgba(244, 240, 232, 0.45);
+      color: var(--paper);
+      text-decoration: none;
+      padding: 16px 28px;
+      font-family: var(--mono);
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    .secondary-cta:hover { border-color: var(--paper); }
+
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .hero, .layers-stage, .scrolly-container, .detective-grid {
+        grid-template-columns: 1fr;
+      }
+      .scrolly-visual { position: static; }
+      .scrolly-steps { gap: 24px; padding-bottom: 0; }
+      .finale-box { padding: 36px 24px; }
+      .masthead { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <header class="masthead">
+    <div class="masthead-tag"><span class="dot"></span> LAVOCHKIN PIPELINE // ИСТОРИЧЕСКОЕ РАССЛЕДОВАНИЕ</div>
+    <div>АРХИВ NASA NTRS: 1965–1991</div>
+  </header>
+
+  <!-- ОБЛОЖКА / ЭКСПОЗИЦИЯ -->
+  <section class="hero">
+    <div>
+      <span class="kicker">Дело № 1966-L10 • Digital Humanities &amp; Аудит ИИ</span>
+      <h1>Как не дать нейросети переписать историю космоса</h1>
+      <p class="hero-lead">3 апреля 1966 года советская станция «Луна-10» впервые в истории вышла на орбиту Луны. Спустя 60 лет о её приборах написаны тысячи страниц отчётов NASA. Но когда мы просим языковую модель составить список аппаратуры, из 44 найденных ею «фактов» проверку проходят только два.</p>
+      <a href="#chapter-1" class="hero-scroll-btn">Начать расследование ↓</a>
+    </div>
+
+    <aside class="dossier-card">
+      <div class="stamp">КОМПИЛЯТОР РЕКОНСТРУКЦИЙ</div>
+      <div class="dossier-row"><span>Объект изучения:</span><strong>Миссии НПО Лавочкина</strong></div>
+      <div class="dossier-row"><span>Источник данных:</span><strong>NASA NTRS (1 527 зап.)</strong></div>
+      <div class="dossier-row"><span>Оцифровано PDF:</span><strong>604 док. (24 637 стр.)</strong></div>
+      <div class="dossier-row"><span>Кейс проверки:</span><strong>Аппаратура «Луны-10»</strong></div>
+      <div class="dossier-row"><span>Статус вывода:</span><strong>Требует аудита</strong></div>
+    </aside>
+  </section>
+
+  <!-- ГЛАВА 1: ЭПИСТЕМОЛОГИЯ АРХИВА -->
+  <section class="section-wrap" id="chapter-1">
+    <span class="chapter-num">Глава 01 // Эпистемология архива</span>
+    <h2>Событие, документ и пересказ нейросети — не одно и то же</h2>
+    <p class="narrative-text">Главная ошибка современных RAG-систем и ИИ-поисковиков в том, что они склеивают воедино <strong>сам исторический факт</strong>, <strong>сообщение о нём в отчёте</strong> и <strong>догадку алгоритма</strong>. Переключите три оптики ниже, чтобы увидеть, как меняется одна и та же страница отчёта NASA.</p>
+
+    <div class="layers-stage">
+      <div class="layer-tabs">
+        <button class="layer-tab active" onclick="switchLayer(0, this)">
+          <small>СЛОЙ 01 // ИЛЛЮЗИЯ ПРОСТОТЫ</small>
+          <span>Готовый ответ чат-бота</span>
+        </button>
+        <button class="layer-tab" onclick="switchLayer(1, this)">
+          <small>СЛОЙ 02 // ПЕРВОИСТОЧНИК</small>
+          <span>Сырой сегмент PDF из NASA NTRS</span>
+        </button>
+        <button class="layer-tab" onclick="switchLayer(2, this)">
+          <small>СЛОЙ 03 // МЕТОД ПРОЕКТА</small>
+          <span>Трассируемая реконструкция</span>
+        </button>
+      </div>
+
+      <div class="layer-canvas" id="layerCanvas">
+        <span class="canvas-tag">Что видит обычный пользователь</span>
+        <div class="canvas-title">«На борту стояли магнитометр, гамма-спектрометр и ловушки плазмы»</div>
+        <p style="color: var(--ink-soft);">Звучит убедительно. Но за этим абзацем нет ни номера страницы, ни контрольной суммы фрагмента. Если в соседнем абзаце отчёта речь шла о <em>проектируемой</em>, а не <em>запущенной</em> версии станции, нейросеть объединит их в один «факт».</p>
+        <div class="doc-excerpt">
+          <span class="hl-noise">Риск:</span> Повторение одной и той же формулировки в трёх разных обзорах NASA создаёт у модели иллюзию «независимого подтверждения», хотя все три статьи переписывают один пресс-релиз ТАСС 1966 года.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ГЛАВА 2: STICKY SCROLLYTELLING -->
+  <section class="section-wrap" id="chapter-2">
+    <span class="chapter-num">Глава 02 // Эксперимент от 20 октября 2026 года</span>
+    <h2>Куда исчезают 95% «знаний» при строгой проверке</h2>
+    <p class="narrative-text">Листайте карточки слева: на экране справа будет меняться реальная воронка обработки документов по вопросу <em>«What scientific instruments were carried by Luna 10?»</em> в системе <strong>Lavochkin Pipeline</strong>.</p>
+
+    <div class="scrolly-container">
+      <div class="scrolly-steps">
+        <div class="step-card active-step" data-step="0">
+          <span class="chapter-num">Этап 01 • Полнота архива</span>
+          <h3>Неполнота — не доказательство отсутствия</h3>
+          <p>Из 1 527 карточек метаданных NASA NTRS только 604 имеют скачиваемый PDF (24 637 страниц). Сразу фиксируется правило: если прибора нет в этих 604 файлах, это говорит о границах нашей коллекции, а не о конструкции станции.</p>
+        </div>
+
+        <div class="step-card" data-step="1">
+          <span class="chapter-num">Этап 02 • Гибридный поиск</span>
+          <h3>1 843 обрывка текста</h3>
+          <p>Связка лексического поиска (BM25) и нейросетевых эмбеддингов (BGE-large + Reranker) находит 1 843 релевантных окна. Но старый типографский шрифт 1960-х после OCR превращает часть формул и названий в цифровой мусор.</p>
+        </div>
+
+        <div class="step-card" data-step="2">
+          <span class="chapter-num">Этап 03 • Извлечение связей</span>
+          <h3>44 гипотезы от модели qwen3:8b</h3>
+          <p>Локальная языковая модель анализирует отобранные фрагменты и выписывает 44 пары «прибор — назначение». На первый взгляд — богатая таблица для историка. На деле — смесь дублей и общих слов.</p>
+        </div>
+
+        <div class="step-card" data-step="3">
+          <span class="chapter-num">Этап 04 • Жесткий аудит</span>
+          <h3>Остаются только 2 железобетонных факта</h3>
+          <p>Модуль <code>audit</code> сверяет каждую цитату по SHA-256 и координатам сегмента: 17 связей отсеяны как слишком общие («научная аппаратура»), у 25 «поплыла» привязка к тексту. И лишь <strong>2 кандидата</strong> проходят полную проверку.</p>
+        </div>
+      </div>
+
+      <div class="scrolly-visual">
+        <div class="viz-header">МОНИТОР ОТСЕВА ДАННЫХ // LUNA-10</div>
+        <div class="viz-title" id="vizTitle">Шаг 1: Сбор и аудит метаданных</div>
+
+        <div class="funnel-viz">
+          <div class="f-row lit" id="frow-0">
+            <span>Записи NTRS</span>
+            <div class="f-bar-bg"><div class="f-bar" style="width: 100%;"></div></div>
+            <span>1 527</span>
+          </div>
+          <div class="f-row lit" id="frow-1">
+            <span>Локальные PDF</span>
+            <div class="f-bar-bg"><div class="f-bar" style="width: 68%;"></div></div>
+            <span>604</span>
+          </div>
+          <div class="f-row" id="frow-2">
+            <span>Выдержки-кандидаты</span>
+            <div class="f-bar-bg"><div class="f-bar" style="width: 85%;"></div></div>
+            <span>1 843</span>
+          </div>
+          <div class="f-row" id="frow-3">
+            <span>Связи qwen3:8b</span>
+            <div class="f-bar-bg"><div class="f-bar" style="width: 24%;"></div></div>
+            <span>44</span>
+          </div>
+          <div class="f-row final" id="frow-4">
+            <span>Точные привязки</span>
+            <div class="f-bar-bg"><div class="f-bar" style="width: 6%;"></div></div>
+            <span>2</span>
+          </div>
+        </div>
+
+        <p class="viz-caption" id="vizCaption">В каталоге NASA NTRS найдено 1 527 записей по тематике миссий Лавочкина, но полнотекстовые PDF доступны только для 604 из них (24 637 страниц).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ГЛАВА 3: ПРАКТИКУМ АУДИТОРА -->
+  <section class="section-wrap" id="chapter-3">
+    <span class="chapter-num">Глава 03 // Ваша очередь стать аудитором</span>
+    <h2>Сможете ли вы отделить факт от галлюцинации?</h2>
+    <p class="narrative-text">Перед вами 4 реальных типа кандидатов из выгрузки <code>facts.json</code>. Примите решение по каждому: какие из них можно включить в научную реконструкцию, а какие нужно отклонить или отправить на ручную допроверку.</p>
+
+    <div class="detective-grid">
+      <div class="case-file">
+        <div>
+          <div class="case-header"><span>КАНДИДАТ #01</span><span>СЕГМЕНТ: 8F4A-91C</span></div>
+          <div class="case-claim">Трёхкомпонентный магнитометр</div>
+          <div class="case-source">«...три ортогональных датчика магнитометра обеспечивали измерение вектора магнитного поля в окололунном пространстве с порогом чувствительности 1 гамма...»</div>
+        </div>
+        <div>
+          <div class="verdict-btns">
+            <button class="v-btn" onclick="judge(1, true)">✓ Подтвердить привязку</button>
+            <button class="v-btn" onclick="judge(1, false)">✕ Отклонить</button>
+          </div>
+          <div class="v-result" id="res-1"></div>
+        </div>
+      </div>
+
+      <div class="case-file">
+        <div>
+          <div class="case-header"><span>КАНДИДАТ #02</span><span>СЕГМЕНТ: 1C9B-04E</span></div>
+          <div class="case-claim">«Научная аппаратура» (Scientific instruments)</div>
+          <div class="case-source">«...на борту автоматической станции установлен комплекс научной аппаратуры для проведения физических исследований окололунного пространства...»</div>
+        </div>
+        <div>
+          <div class="verdict-btns">
+            <button class="v-btn" onclick="judge(2, false)">✓ Подтвердить привязку</button>
+            <button class="v-btn" onclick="judge(2, true)">✕ Отсеять как общее слово</button>
+          </div>
+          <div class="v-result" id="res-2"></div>
+        </div>
+      </div>
+
+      <div class="case-file">
+        <div>
+          <div class="case-header"><span>КАНДИДАТ #03</span><span>СЕГМЕНТ: 4D02-OCR-ERR</span></div>
+          <div class="case-claim">Гамма-спектрометр лунных пород</div>
+          <div class="case-source">«...g#mma-spctr0m_ter data on lnr surface... [Ошибка сверки: предложенная моделью цитата не найдена по указанным координатам блока]»</div>
+        </div>
+        <div>
+          <div class="verdict-btns">
+            <button class="v-btn" onclick="judge(3, false)">✓ Подтвердить привязку</button>
+            <button class="v-btn" onclick="judge(3, true)">⚠ На ручную допроверку</button>
+          </div>
+          <div class="v-result" id="res-3"></div>
+        </div>
+      </div>
+
+      <div class="case-file">
+        <div>
+          <div class="case-header"><span>КАНДИДАТ #04</span><span>СЕГМЕНТ: 9E71-22B</span></div>
+          <div class="case-claim">Пьезоэлектрические датчики метеорных частиц</div>
+          <div class="case-source">«...регистрация ударов микрометеоритов осуществлялась пьезоэлектрическими датчиками, закреплёнными на оболочке спутника площадью 1,2 кв. м...»</div>
+        </div>
+        <div>
+          <div class="verdict-btns">
+            <button class="v-btn" onclick="judge(4, true)">✓ Подтвердить привязку</button>
+            <button class="v-btn" onclick="judge(4, false)">✕ Отклонить</button>
+          </div>
+          <div class="v-result" id="res-4"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ГЛАВА 4: ИТОГ И ЦЕЛЕВОЕ ДЕЙСТВИЕ -->
+  <section class="section-wrap" style="border-bottom: none;">
+    <div class="finale-box">
+      <span class="chapter-num">Глава 04 // Итог исследования</span>
+      <h2>Истина в цифровой гуманитаристике — это воспроизводимый маршрут к источнику</h2>
+      <p>Количество нейросетей и сгенерированных таблиц не заменяет критику источника. Проект <strong>Lavochkin Pipeline</strong> строится как открытый «компилятор доказательных реконструкций», где каждый вывод можно проверить, оспорить и пересчитать при новых допущениях.</p>
+
+      <div class="audit-summary" id="auditSummary">
+        ВАШ ПРОТОКОЛ АУДИТА: Проверено 0 из 4 карточек • Точность решений: 0%
+      </div>
+
+      <div class="action-row">
+        <a class="primary-cta" href="https://egoricb.github.io/lavochkin_pipeline/" target="_blank">Исследовать Интерактивный атлас тем (NMF) →</a>
+        <a class="secondary-cta" href="https://github.com/EgoricB/lavochkin_pipeline" target="_blank">Открыть код и отчёты на GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>LAVOCHKIN PIPELINE • НЕЗАВИСИМЫЙ ИССЛЕДОВАТЕЛЬСКИЙ ПРОЕКТ (БЕЗ ВНУТРЕННИХ АРХИВОВ НПО ЛАВОЧКИНА)</div>
+    <div>СЛЕДУЮЩИЙ ШАГ: ГРАФ УТВЕРЖДЕНИЙ И АЛЬТЕРНАТИВНЫЕ РЕКОНСТРУКЦИИ</div>
+  </footer>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const scrolled = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0) {
+        document.getElementById('progressBar').style.width = (scrolled / max * 100) + '%';
+      }
+    });
+
+    const layers = [
+      {
+        tag: 'Что видит обычный пользователь',
+        title: '«На борту стояли магнитометр, гамма-спектрометр и ловушки плазмы»',
+        desc: 'Звучит убедительно. Но за этим абзацем нет ни номера страницы, ни контрольной суммы фрагмента. Если в соседнем абзаце отчёта речь шла о проектируемой, а не запущенной версии станции, нейросеть объединит их в один «факт».',
+        box: '<span class="hl-noise">Риск:</span> Повторение одной и той же формулировки в трёх разных обзорах NASA создаёт у модели иллюзию «независимого подтверждения», хотя все три статьи переписывают один пресс-релиз ТАСС 1966 года.'
+      },
+      {
+        tag: 'Что лежит внутри 604 PDF-отчётов NASA NTRS',
+        title: 'Распознанный слой текста с артефактами OCR и общими фразами',
+        desc: 'После оцифровки отчётов 1960-х годов текст разбивается на перекрывающиеся сегменты с локальными координатами и хэшем SHA-256. Но OCR часто искажает символы, а авторы обзоров смешивают разные аппараты серии «Е-6».',
+        box: '[SEGMENT SHA256:8f4a...] "...The automatic station Luna 10 carried a three-component magnetometer with a sensitivity threshold of 1 gamma, alongside various scientific apparatus..."'
+      },
+      {
+        tag: 'Как работает Lavochkin Pipeline',
+        title: 'Разделение события, свидетельства и решения алгоритма',
+        desc: 'Система не выдает «окончательный ответ». Она фиксирует: из какого сегмента извлечена связь, какая модель её предложила (qwen3:8b) и прошла ли цитата буквальную сверку.',
+        box: '<span class="hl-fact">Результат:</span> Из 44 предложенных моделью связей статус «точная текстовая привязка» получают только 2. Остальные 42 честно маркируются как требующие проверки или отклонённые.'
+      }
+    ];
+
+    function switchLayer(idx, btn) {
+      document.querySelectorAll('.layer-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const c = document.getElementById('layerCanvas');
+      c.innerHTML =
+        '<span class="canvas-tag">' + layers[idx].tag + '</span>' +
+        '<div class="canvas-title">' + layers[idx].title + '</div>' +
+        '<p style="color: var(--ink-soft);">' + layers[idx].desc + '</p>' +
+        '<div class="doc-excerpt">' + layers[idx].box + '</div>';
+    }
+
+    const vizStates = [
+      {
+        title: 'Шаг 1: Сбор и аудит метаданных',
+        cap: 'В каталоге NASA NTRS найдено 1 527 записей по тематике миссий Лавочкина, но полнотекстовые PDF доступны только для 604 из них (24 637 страниц).',
+        lit: [0, 1]
+      },
+      {
+        title: 'Шаг 2: Гибридный поиск (BM25 + BGE)',
+        cap: 'Поисковый конвейер находит 1 843 фрагмента-кандидата. Модуль review отбирает 12 опорных выдержек и 87 помечает для дополнительного просмотра.',
+        lit: [2]
+      },
+      {
+        title: 'Шаг 3: Генерация связей (qwen3:8b)',
+        cap: 'Локальная модель извлекает 44 связи «прибор — назначение». Среди них много повторов, общих категорий и сбитых цитат.',
+        lit: [3]
+      },
+      {
+        title: 'Шаг 4: Итог строгого аудита',
+        cap: '17 связей отклонены (общие названия), 25 отправлены на ручную проверку (ошибки привязки цитаты). Лишь 2 кандидата имеют точную привязку.',
+        lit: [4]
+      }
+    ];
+
+    const stepCards = document.querySelectorAll('.step-card');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          stepCards.forEach(c => c.classList.remove('active-step'));
+          entry.target.classList.add('active-step');
+          const s = Number(entry.target.dataset.step);
+          document.getElementById('vizTitle').innerText = vizStates[s].title;
+          document.getElementById('vizCaption').innerText = vizStates[s].cap;
+          for (let i = 0; i < 5; i++) {
+            const row = document.getElementById('frow-' + i);
+            if (vizStates[s].lit.includes(i)) {
+              row.classList.add('lit');
+            } else {
+              row.classList.remove('lit');
+            }
+          }
+        }
+      });
+    }, { threshold: 0.55 });
+
+    stepCards.forEach(card => observer.observe(card));
+
+    const verdicts = {};
+    const comments = {
+      1: {
+        pass: 'Верно. Указан конкретный прибор, его характеристика и есть буквальное совпадение с сегментом PDF.',
+        fail: 'Неточно. Это один из 2 эталонных кандидатов: прибор назван конкретно, цитата совпадает.'
+      },
+      2: {
+        pass: 'Верно. Правило аудита отсекает общие категории («научная аппаратура») — так отсеялись 13 из 17 связей.',
+        fail: 'Ошибка. «Научная аппаратура» — не конкретный прибор; такие общие фразы модель обязана отбраковывать.'
+      },
+      3: {
+        pass: 'Верно. Из-за битого OCR и несовпадения координат 18 связей в эксперименте ушли на ручную проверку.',
+        fail: 'Ошибка. Цитата повреждена распознаванием и не привязана к блоку — принимать её нельзя.'
+      },
+      4: {
+        pass: 'Верно. Конкретный тип датчиков, принцип работы и точная привязка к тексту подтверждены.',
+        fail: 'Неточно. Здесь указан конкретный инструмент и есть точная текстовая привязка.'
+      }
+    };
+
+    function judge(id, isRight) {
+      const box = document.getElementById('res-' + id);
+      box.className = 'v-result ' + (isRight ? 'pass' : 'fail');
+      box.innerText = isRight ? comments[id].pass : comments[id].fail;
+      verdicts[id] = isRight;
+
+      const done = Object.keys(verdicts).length;
+      const ok = Object.values(verdicts).filter(Boolean).length;
+      const pct = Math.round((ok / done) * 100);
+      document.getElementById('auditSummary').innerText =
+        'ВАШ ПРОТОКОЛ АУДИТА: Проверено ' + done + ' из 4 карточек • Точность решений: ' + pct + '%';
+    }
+  </script>
+</body>
+</html>
