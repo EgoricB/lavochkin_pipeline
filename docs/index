@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lavochkin Pipeline — Компилятор доказательных реконструкций</title>
+  <style>
+    :root {
+      --bg: #0b1320;
+      --panel: #111c2e;
+      --border: #253858;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --mono: 'Courier New', Courier, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: 
+        linear-gradient(rgba(37, 56, 88, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37, 56, 88, 0.25) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 32px;
+      margin-bottom: 32px;
+      border-radius: 4px;
+    }
+    .step-label {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: block;
+    }
+    h1 { font-size: 30px; line-height: 1.25; margin-bottom: 16px; }
+    h2 { font-size: 22px; margin-bottom: 16px; }
+    p { color: var(--muted); margin-bottom: 16px; }
+    p strong { color: var(--text); }
+
+    .toggle-group { display: flex; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active { background: var(--accent); color: var(--bg); font-weight: bold; border-color: var(--accent); }
+
+    .lens-box {
+      background: #080e18;
+      border-left: 3px solid var(--accent);
+      padding: 20px;
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .pipe-btn {
+      text-align: left;
+      padding: 14px;
+      background: #080e18;
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      font-family: var(--mono);
+    }
+    .pipe-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .pipe-num { font-size: 24px; font-weight: bold; color: var(--accent); display: block; margin-top: 6px; }
+
+    .bar-wrap { background: #080e18; height: 20px; border: 1px solid var(--border); margin: 16px 0; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; }
+
+    .audit-grid { display: grid; gap: 16px; margin-top: 20px; }
+    .claim-card {
+      background: #080e18;
+      border: 1px solid var(--border);
+      padding: 20px;
+    }
+    .claim-meta { font-family: var(--mono); font-size: 12px; color: var(--accent); margin-bottom: 8px; }
+    .claim-quote {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: #0f172a;
+      padding: 12px;
+      border-left: 2px solid var(--muted);
+      margin: 10px 0 14px;
+      color: #cbd5e1;
+    }
+    .claim-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .feedback { font-family: var(--mono); font-size: 13px; margin-top: 12px; padding: 10px 12px; display: none; }
+    .feedback.ok { display: block; border: 1px solid var(--ok); color: var(--ok); background: rgba(34,197,94,0.08); }
+    .feedback.bad { display: block; border: 1px solid var(--bad); color: var(--bad); background: rgba(239,68,68,0.08); }
+
+    .score-panel {
+      font-family: var(--mono);
+      padding: 16px;
+      background: #080e18;
+      border: 1px dashed var(--accent);
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+
+    .cta-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .cta-link {
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 12px 20px;
+      border: 1px solid var(--accent);
+      color: var(--bg);
+      background: var(--accent);
+      font-weight: bold;
+    }
+    .cta-link.secondary { background: transparent; color: var(--accent); }
+
+    @media (max-width: 600px) {
+      section { padding: 20px; }
+      h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">LAVOCHKIN PIPELINE // 1965–1991</div>
+      <div style="font-family: var(--mono); font-size: 12px; color: var(--muted);">КОРПУС NASA NTRS: 1 527 ЗАПИСЕЙ / 604 PDF</div>
+    </header>
+
+    <!-- АКТ 1 -->
+    <section id="act1">
+      <span class="step-label">АКТ I // ЭКСПОЗИЦИЯ И ПРОБЛЕМА ИСТОЧНИКА</span>
+      <h1>Что на самом деле летело на «Луне-10»?</h1>
+      <p>В 1966 году станция НПО Лавочкина стала первым искусственным спутником Луны. Сегодня о ней сохранились тысячи страниц отчётов NASA NTRS. Но между <strong>реальным событием</strong> и <strong>ответом нейросети</strong> лежит пропасть из ошибок распознавания (OCR), повторов и домыслов.</p>
+      
+      <div class="toggle-group">
+        <button class="btn active" onclick="setLens('naive', this)">Оптика 1: Обычный запрос к ИИ</button>
+        <button class="btn" onclick="setLens('critic', this)">Оптика 2: Историк-верификатор</button>
+      </div>
+
+      <div class="lens-box" id="lensBox">
+        > ЗАПРОС: Какие приборы несла «Луна-10»?<br><br>
+        [ОТВЕТ НЕЙРОСЕТИ]: Станция несла гамма-спектрометр, магнитометр, детекторы метеоритов, ловушки заряженных частиц и рентгеновские датчики.<br><br>
+        <span style="color: var(--warn);">⚠ ПРОБЛЕМА: Откуда взяты эти данные? Какой конкретно документ это подтверждает? Не смешаны ли здесь план полёта и реальный состав борта?</span>
+      </div>
+    </section>
+
+    <!-- АКТ 2 -->
+    <section id="act2">
+      <span class="step-label">АКТ II // КОНФРОНТАЦИЯ С ШУМОМ ДАННЫХ</span>
+      <h2>Пайплайн отсева: от 24 637 страниц к доказанному факту</h2>
+      <p>Нажимайте на этапы конвейера, чтобы увидеть, как система <strong>Lavochkin Pipeline</strong> отбраковывает информационный шум в эксперименте от 20.10.2026.</p>
+
+      <div class="pipeline-steps">
+        <button class="pipe-btn active" onclick="setStage(0, this)">
+          1. КОРПУС PDF
+          <span class="pipe-num">604</span>
+          <small style="color: var(--muted);">из 1 527 записей NTRS</small>
+        </button>
+        <button class="pipe-btn" onclick="setStage(1, this)">
+          2. SEARCH (BM25+BGE)
+          <span class="pipe-num">1 843</span>
+          <small style="color: var(--muted);">кандидата выдержек</small>
+        </button>
+        <button class="pipe-btn" onclick="setStage(2, this)">
+          3. RELATIONS
+          <span class="pipe-num">44</span>
+          <small style="color: var(--muted);">связи от qwen3:8b</small>
+        </button>
+        <button class="pipe-btn" onclick="setStage(3, this)">
+          4. HYBRID AUDIT
+          <span class="pipe-num" style="color: var(--ok);">2</span>
+          <small style="color: var(--muted);">точные привязки</small>
+        </button>
+      </div>
+
+      <div class="bar-wrap"><div class="bar-fill" id="pipeBar" style="width: 100%;"></div></div>
+      <div class="lens-box" id="pipeDesc">
+        <strong>Этап 1. Аудит коллекции:</strong> Из 1 527 метаданных NASA NTRS локальные PDF есть только у 604 записей (24 637 страниц, 4,30 ГБ). Отсутствие документа в коллекции не означает, что события не было — это граница репрезентативности архива.
+      </div>
+    </section>
+
+    <!-- АКТ 3 -->
+    <section id="act3">
+      <span class="step-label">АКТ III // ПРАКТИКУМ ВЕРИФИКАТОРА</span>
+      <h2>Проведите аудит 4 связей, извлечённых моделью</h2>
+      <p>Модель <code>qwen3:8b</code> предложила связи «прибор — назначение». В реальном запуске из 44 связей <strong>17 были отклонены</strong> (общие слова), <strong>25 отправлены на допроверку</strong> (сбитые координаты цитаты), и только <strong>2 прошли строгую привязку</strong>. Проверьте 4 кейса:</p>
+
+      <div class="audit-grid">
+        <div class="claim-card">
+          <div class="claim-meta">КАНДИДАТ #01 // ПРИБОР: Трехкомпонентный магнитометр</div>
+          <div class="claim-quote">Цитата сегмента [SHA256:8f4a...]: "...три ортогональных датчика магнитометра обеспечивали измерение вектора магнитного поля в окололунном пространстве с порогом чувствительности 1 гамма..."</div>
+          <div class="claim-actions">
+            <button class="btn" onclick="checkClaim(1, true)">✓ Принять как точную привязку</button>
+            <button class="btn" onclick="checkClaim(1, false)">✕ Отклонить</button>
+          </div>
+          <div class="feedback" id="fb1"></div>
+        </div>
+
+        <div class="claim-card">
+          <div class="claim-meta">КАНДИДАТ #02 // ПРИБОР: Научная аппаратура (Scientific instruments)</div>
+          <div class="claim-quote">Цитата сегмента [SHA256:1c9b...]: "...на борту автоматической станции установлен комплекс научной аппаратуры для проведения физических исследований..."</div>
+          <div class="claim-actions">
