@@ -556,8 +556,8 @@
   </style>
   <link rel="stylesheet" href="archive.css?v=2">
   <script defer src="archive.js?v=2"></script>
-  <link rel="stylesheet" href="margins.css">
-  <script defer src="margins.js"></script>
+  <link rel="stylesheet" href="margins.css?v=3">
+  <script defer src="margins.js?v=3"></script>
 </head>
 <body>
 
@@ -659,10 +659,11 @@
       <span class="part-num">Часть I</span>
       <h2>Три минуты тишины над Луной</h2>
       <p class="part-subtitle">3 апреля 1966 года. Станция АМС Е-6С («Луна-10») выходит на орбиту спутника Земли — и сразу превращается в загадку для историков.</p>
-      <button class="margin-play" data-scene="launch" hidden>
-        <canvas aria-hidden="true" width="216" height="160"></canvas>
-        <span>Запустить «Луну-10»</span>
-      </button>
+      <div class="margin-stage">
+        <button class="margin-play" data-scene="launch" aria-label="Запустить «Луну-10»" hidden>
+          <canvas aria-hidden="true" width="200" height="240"></canvas>
+        </button>
+      </div>
     </div>
 
     <div class="prose-col">
@@ -702,10 +703,11 @@
       <span class="part-num">Часть II</span>
       <h2>Разрыв между событием и строкой в PDF</h2>
       <p class="part-subtitle">Почему три одинаковых абзаца в разных отчётах NASA не доказывают исторический факт.</p>
-      <button class="margin-play" data-scene="walk" hidden>
-        <canvas aria-hidden="true" width="216" height="160"></canvas>
-        <span>Позвать инженера</span>
-      </button>
+      <div class="margin-stage">
+        <button class="margin-play" data-scene="walk" aria-label="Отправить Циолковского на прогулку" hidden>
+          <canvas aria-hidden="true" width="200" height="240"></canvas>
+        </button>
+      </div>
     </div>
 
     <div class="wide-spread">
@@ -875,10 +877,14 @@
       ПРОТОКОЛ ВЕРИФИКАТОРА: Проверено 0 из 4 карточек • Точность аудита: 0%
     </div>
 
-    <button class="margin-play" data-scene="ride" hidden>
-      <canvas aria-hidden="true" width="216" height="160"></canvas>
-      <span>Прокатить луноход</span>
-    </button>
+    <figure class="moon-run" hidden aria-label="Лунный маршрут">
+      <div class="moon-track">
+        <canvas aria-hidden="true"></canvas>
+        <button data-scene="ride" aria-label="Прыгнуть на луноходе" aria-describedby="moon-hint"></button>
+        <span class="moon-count"></span>
+      </div>
+      <figcaption id="moon-hint" role="status"></figcaption>
+    </figure>
 
     <div class="epilogue-actions">
       <a href="https://egoricb.github.io/lavochkin_pipeline/" target="_blank" class="cta-dark">Открыть Интерактивный атлас тем (NMF) →</a>

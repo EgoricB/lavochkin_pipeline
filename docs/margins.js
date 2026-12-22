@@ -6,6 +6,8 @@
   film.setAttribute('aria-hidden', 'true');
   let c = film.getContext('2d');
   if (!c) return;
+  const portrait = new Image();
+  portrait.src = 'tsiolkovsky.webp';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const {sin, cos, PI, min, max, abs, sqrt, hypot} = Math;
   const tau = 2 * PI, ink = '#182637', cream = '#fff4d9', red = '#d94525';
@@ -120,7 +122,7 @@
 
   // Solve the knee position from the hip and foot. During the support phase
   // the shoe moves backwards at walking speed, keeping it planted on the page.
-  function engineer(distance, t) {
+  function engineer(distance) {
     const phase = distance / 102;
     const bounce = 4 * cos(phase * tau * 2);
     const hipY = -54 + bounce;
@@ -150,14 +152,10 @@
       path('M9 -36L12 -5M-16 -5H19', null, ink, 2);
       path('M-13 -34L-42 -41L-65 -32L-51 -31L-53 -23L-33 -33L-10 -27Z', red);
       path('M-11 -37L-44 -52L-40 -41L-14 -28Z', red);
-      path('M-9 -32Q-35 -49 -24 -75Q-11 -94 13 -81Q26 -78 27 -61L35 -54Q35 -50 27 -50Q26 -29 -9 -32Z', skin);
-      path('M-17 -50Q-32 -54 -29 -68L-39 -73L-29 -77L-38 -87L-15 -84L-18 -93Q3 -86 12 -88Q34 -92 33 -76Q26 -67 4 -70L-7 -53Z', '#743b27');
-      oval(-13, -55, 7, 8, skin, ink);
-      line(-20, -64, 13, -64, ink, 6);
-      oval(15, -63, 12, 12, '#d7e8da', ink, 3);
-      oval(20, -62, 3, 5, ink);
-      path('M14 -45Q18 -40 25 -45', null, ink);
       path('M-18 -41Q-5 -32 18 -38L19 -29Q-3 -23 -18 -31Z', red);
+      group(1, -32, .03 * sin(phase * tau), 1, () => {
+        c.drawImage(portrait, -40, -74, 83, 83);
+      });
       const hand = -12 - swing;
       line(-10, -26, hand, -3, ink, 17);
       line(-10, -26, hand, -3, '#457999', 12);
@@ -169,24 +167,27 @@
       });
     });
   }
-  const actors = {launch: rocket, walk: engineer, ride: rover};
-  const actionText = {launch: 'Дать тяги!', walk: 'Прыгнуть!', ride: 'Перепрыгнуть кратер!'};
-  let active, frame, start, impulse, w, h, ratio, speedup;
-  function fit() {
-    w = window.innerWidth;
-    h = window.innerHeight;
-    ratio = min(2, window.devicePixelRatio);
-    film.width = Math.round(w * ratio);
-    film.height = Math.round(h * ratio);
-    c = film.getContext('2d');
+
+  // Keep the real focusable target over the illustration as it moves.
+  const actors = {launch: rocket, walk: engineer};
+  const baseSize = .6;
+  let active, frame, start, impulse, w, h, speedup;
+  function fitSurface(surface, width, height) {
+    const ratio = min(2, window.devicePixelRatio);
+    surface.width = Math.round(width * ratio);
+    surface.height = Math.round(height * ratio);
+    c = surface.getContext('2d');
     c.scale(ratio, ratio);
     c.lineJoin = c.lineCap = 'round';
+    return c;
   }
   function stop() {
     if (!active) return;
     cancelAnimationFrame(frame);
     film.remove();
-    active.querySelector('span').textContent = active.dataset.label;
+    active.classList.remove('moving');
+    active.style.transform = '';
+    active.setAttribute('aria-label', active.dataset.label);
     active = null;
   }
   function play(button) {
@@ -199,9 +200,12 @@
     }
     stop();
     active = button;
-    button.querySelector('span').textContent = reduced.matches ? 'Готово!' : actionText[scene];
+    active.classList.add('moving');
+    active.setAttribute('aria-label', scene === 'launch' ? 'Ускорить ракету' : 'Подпрыгнуть');
     document.body.append(film);
-    fit();
+    w = window.innerWidth;
+    h = window.innerHeight;
+    fitSurface(film, w, h);
     start = now;
     impulse = -Infinity;
     speedup = 0;
@@ -209,88 +213,308 @@
   }
   function animate(now) {
     if (!active) return;
+    c = film.getContext('2d');
     const scene = active.dataset.scene;
     const t = (now - start) / 1000;
-    const scale = min(1.34, w / 445, h / 420);
-    const floor = h - max(26, h * .075);
+    const bounds = active.parentElement.getBoundingClientRect();
+    const origin = bounds.left + 50, floor = bounds.top + 110;
+    if (bounds.bottom < 0 || bounds.top > h) return stop();
+    let x = origin, y = floor, size = baseSize;
     c.clearRect(0, 0, w, h);
     if (reduced.matches) {
-      if (t > 1.6) return stop();
-      group(w / 2, floor, 0, scale, () => actors[scene](0, 0));
+      if (t > 1.4) return stop();
+      group(x, y, 0, size, () => {
+        if (scene === 'launch') rocket(0, true);
+        else engineer(31);
+      });
     } else if (scene === 'launch') {
       const elapsed = t + (speedup ? (now - speedup) / 670 : 0);
-      if (elapsed > 3.05) return stop();
-      const ascent = max(0, (elapsed - .62) / 2.25) ** 2;
-      const x = w * (.37 + .18 * ascent ** 1.6);
-      const y = floor - (h + 140 * scale) * ascent;
-      // The exhaust expands along the ground as the vehicle lifts off.
-      for (let i = 0; i < 54; i++) {
+      if (elapsed > 2.85) return stop();
+      const ascent = max(0, (elapsed - .62) / 2.15) ** 2;
+      size += .28 * unit(elapsed * 1.8);
+      x += sin(t * 65) * 1.2 + w * .12 * ascent ** 1.6;
+      y -= (floor + 125) * ascent;
+      for (let i = 0; i < 44; i++) {
         const age = elapsed - i * .023;
         if (age <= 0 || age > 1.35) continue;
-        const radius = scale * (6 + 30 * age);
-        const dx = (i % 2 ? 1 : -1) * (12 + age * (60 + (i * 43) % 161));
-        c.globalAlpha = .85 * unit((1.35 - age) * 1.7);
-        oval(x + dx * scale, floor - scale * age * (5 + i * 31 % 104), radius * 1.43, radius,
+        const radius = 4 + 19 * age;
+        const dx = (i % 2 ? 1 : -1) * (12 + age * (37 + (i * 43) % 97));
+        c.globalAlpha = .8 * unit((1.35 - age) * 1.7);
+        oval(origin + dx, floor - age * (5 + i * 31 % 56), radius * 1.43, radius,
           i % 3 ? '#ddd4bf' : '#f6eddb', '#ae9f8c', 1);
       }
       c.globalAlpha = 1;
-      group(x + sin(t * 65) * 1.2, y, ascent * .35, scale, () => rocket(t, elapsed > .24));
+      group(x, y, ascent * .28, size, () => rocket(t, elapsed > .24));
     } else {
-      const driving = scene === 'ride';
-      const duration = driving ? 5.4 : 7.6;
-      if (t > duration) return stop();
-      const distance = (w / scale + 180) * t / duration;
-      const x = scale * (distance - 90);
+      const duration = min(9, max(5, w / 162));
+      if (t >= duration) return stop();
+      const zoom = unit(min(t, duration - t) / .55);
+      const fullSize = min(1.2, w / 395);
+      size += (fullSize - baseSize) * zoom;
+      const travel = (w + 190) * t / duration;
+      x = (origin + travel + 95) % (w + 190) - 95;
       const jump = unit((now - impulse) / 950);
       const lift = 4 * jump * (1 - jump);
-      const y = floor - scale * lift * (driving ? 106 : 134);
-      if (driving && lift > 0) {
-        const across = (w + 180 * scale) * .95 / duration;
-        const crater = x + (.5 - jump) * across;
-        c.globalAlpha = min(1, lift * 2);
-        group(crater, floor, 0, scale, () => {
-          oval(0, 0, 54, 11, '#c5b695', ink);
-          oval(0, -2, 45, 8, '#5e594f', ink);
-          oval(-7, 1, 33, 4, '#958675');
-          oval(-60, 6, 4, 2, '#c5b695', ink);
-          oval(45, 10, 5, 3, '#c5b695', ink);
-        });
-        c.globalAlpha = 1;
-      }
-      group(x, floor, 0, scale, () => {
-        oval(0, 1, (driving ? 78 : 42) * (1 - lift * .5), 5, '#251f1638');
-        if (driving && lift < .05) {
-          for (let i = 0; i < 18; i++) {
-            const age = (t * 1.6 + i / 18) % 1;
-            const size = 1 + age * 5;
-            oval(-56 - age * (80 + i % 3 * 24), -age * (1 - age) * (59 + i % 5 * 22),
-              size, size, 'rgba(144,121,90,' + (1 - age) * .72 + ')');
-          }
-        }
-      });
-      const tilt = -sin(tau * jump) * (driving ? .3 : .21);
-      group(x, y, tilt, scale, () => actors[scene](distance, t));
+      const baseline = floor + (max(200, min(h - 22, floor + 95)) - floor) * zoom;
+      y = baseline - min(120, baseline * .36) * lift;
+      oval(x, baseline, size * 42 * (1 - .5 * lift), 4, '#251f1638');
+      group(x, y, -.21 * sin(tau * jump), size, () => engineer(travel / fullSize));
     }
+    active.style.transform = `translate(${x - origin}px,${y - floor}px) scale(${size / baseSize})`;
     frame = requestAnimationFrame(animate);
   }
 
-  for (const button of document.querySelectorAll('.margin-play')) {
+  function enableIllustration(button) {
     const scene = button.dataset.scene;
-    const icon = button.querySelector('canvas');
-    c = icon.getContext('2d');
-    c.scale(2, 2);
-    c.lineCap = c.lineJoin = 'round';
-    oval(54, 72, 39, 3, '#4d382f29');
-    for (const [x, y] of [[15, 34], [86, 21], [75, 12]]) {
+    fitSurface(button.querySelector('canvas'), 100, 120);
+    oval(50, 110, 30, 3, '#4d382f29');
+    for (const [x, y] of [[15, 54], [86, 34], [77, 14]]) {
       line(x - 3, y, x + 3, y, '#a47145', 1);
       line(x, y - 3, x, y + 3, '#a47145', 1);
     }
-    group(54, 72, 0, scene === 'ride' ? .49 : .42, () => actors[scene](0, 0));
-    button.dataset.label = button.querySelector('span').textContent;
+    group(50, 110, 0, baseSize, () => actors[scene](0, 0));
+    button.dataset.label = button.getAttribute('aria-label');
     button.addEventListener('click', () => play(button));
     button.hidden = false;
   }
+  enableIllustration(document.querySelector('[data-scene="launch"]'));
+  const walk = document.querySelector('[data-scene="walk"]');
+  if (portrait.naturalWidth) enableIllustration(walk);
+  else portrait.addEventListener('load', () => enableIllustration(walk), {once: true});
   window.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
-  window.addEventListener('resize', () => { if (active) fit(); });
+  window.addEventListener('resize', stop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+
+  // Lunar traverse. Positions are in course units, independent of screen size.
+  const run = document.querySelector('.moon-run');
+  const track = run.querySelector('.moon-track');
+  const surface = track.querySelector('canvas');
+  const vehicle = track.querySelector('button');
+  const caption = run.querySelector('figcaption');
+  const counter = run.querySelector('.moon-count');
+  const holes = [255, 493, 785, 1030, 1360];
+  const finish = 1550;
+  const speed = 114;
+  let worldWidth, worldHeight, ground, scale, surfaceContext;
+  let visible = false, loop = 0, last = 0, clock = 0;
+  let state, pos, passed, helped, elapsed, lift, angle, takeoff, initialLift;
+
+  function setState(next) {
+    state = next;
+    run.dataset.state = next;
+    const finished = next === 'finish';
+    const stuck = next === 'stuck';
+    counter.textContent = 'Кратеры  ' + passed + ' / ' + holes.length;
+    const message = finished
+      ? (helped ? 'Финиш! Спасательных операций — ' + helped + '.' : 'Чистый заезд! Все кратеры позади.') + ' Нажмите на луноход для нового заезда.'
+      : stuck ? 'Застрял! Нажмите на луноход, чтобы вытолкнуть его.'
+      : reduced.matches ? 'Нажимайте на луноход, чтобы преодолеть кратеры.'
+      : 'Нажмите на луноход перед кратером, чтобы перепрыгнуть его.';
+    if (caption.textContent !== message) caption.textContent = message;
+    vehicle.setAttribute('aria-label', finished ? 'Новый заезд' : stuck ? 'Вытолкнуть луноход' : 'Прыжок');
+  }
+  function reset() {
+    pos = 66;
+    elapsed = passed = helped = lift = angle = 0;
+    setState('drive');
+  }
+  function advance(dt) {
+    clock += dt;
+    elapsed += dt;
+    if (state === 'stuck' || state === 'finish') return;
+    if (state === 'sink') {
+      const t = unit(elapsed / .44);
+      pos = takeoff + (holes[passed] - takeoff) * (1 - (1 - t) ** 2);
+      lift = -32 * sin(t * PI / 2);
+      angle = .35 * sin(t * PI) + .09 * t;
+      if (t >= 1) setState('stuck');
+      return;
+    }
+    pos = min(finish, pos + dt * speed);
+    if (state === 'jump') {
+      const t = unit(elapsed / 1.55);
+      lift = initialLift * (1 - t) + 4 * t * (1 - t) * 83;
+      angle = -.29 * sin(tau * t);
+      if (t >= 1) setState('drive');
+    }
+    const offset = pos - holes[passed];
+    if (passed < holes.length && offset >= -27) {
+      // A rescue jump starts at the bottom of the bowl. Allow the wheels
+      // to clear its far lip before testing against the next pit.
+      const escaping = state === 'jump' && initialLift < 0;
+      if (lift < 7 && !escaping) {
+        takeoff = pos;
+        elapsed = 0;
+        setState('sink');
+      } else if (offset > 27) {
+        passed++;
+        setState(state);
+      }
+    }
+    if (pos >= finish) {
+      angle = lift = 0;
+      setState('finish');
+    }
+  }
+  function tapRover() {
+    if (state === 'finish') reset();
+    else if (reduced.matches) {
+      pos = holes[passed] + 68;
+      passed++;
+      if (passed === holes.length) pos = finish;
+      setState(passed === holes.length ? 'finish' : 'drive');
+    } else if (state !== 'jump') {
+      const rescue = state === 'stuck' || state === 'sink';
+      if (rescue) helped++;
+      initialLift = rescue ? min(-1, lift) : 0;
+      elapsed = 0;
+      setState('jump');
+    }
+    paintCourse();
+    schedule();
+  }
+  // An engraved paper landscape with two distant ridges and a moving foreground.
+  function landscape(camera) {
+    const sky = c.createLinearGradient(0, 0, 0, ground);
+    sky.addColorStop(0, '#faf8f4');
+    sky.addColorStop(1, '#c6d9db');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, worldWidth, ground);
+    const earth = worldWidth * .76 - camera * .018;
+    group(earth, 54, -.27, 1, () => {
+      oval(0, 0, 28, 28, '#477892', ink, 1.6);
+      path('M-25 -10L-17 -20L-8 -21L-4 -14L-6 -9L-17 -6L-19 0L-10 3L-6 10L-10 22L-15 17L-18 7L-25 0Z M2 -21L11 -22L20 -15L18 -10L8 -10L4 -1L-2 -3L-7 -8L1 -14Z M0 4L12 0L17 6L4 18Z', '#c4d2b4', null);
+      path('M-22 -17A28 28 0 0 1 11 26Q33 -18 -22 -17', '#152c46a1', null);
+      path('M-25 3Q-7 -2 8 3M5 -12L21 -10M-5 18L9 16', null, '#fff8e4', 2);
+    });
+    for (let i = 0; i < 16; i++) {
+      const x = (i * 193 + 70) % (worldWidth + 20);
+      const y = 41 + i * 47 % 81;
+      const r = i % 3 ? 1.5 : 4;
+      line(x - r, y, x + r, y, '#698796', 1);
+      line(x, y - r, x, y + r, '#698796', 1);
+    }
+    for (let layer = 0; layer < 2; layer++) {
+      const v = layer ? .25 : .1;
+      const step = layer ? 53 : 76;
+      for (let i = Math.floor(camera * v / step) - 2; i < (worldWidth + camera * v) / step + 2; i++) {
+        const x = step * i - camera * v;
+        const y = ground - (layer ? 26 : 49) - 13 * sin(i * 7.9) - 12 * cos(i * 4.7);
+        const ridge = y + 5 * sin(i * 2.4);
+        path(`M${x - step} ${ground}L${x - 11} ${y + 3}L${x} ${ridge}L${x + 9} ${y + 4}L${x + step} ${ground}`,
+          layer ? '#bcbba9' : '#cdd5cd', layer ? '#747a74' : '#9daead', 1);
+        path(`M${x} ${ridge}L${x + 11} ${y + 7}L${x + step - 1} ${ground}H${x + 9}L${x + 1} ${y + 14}L${x - 9} ${y + 18}Z`,
+          layer ? '#969e93' : '#acbeba', null);
+      }
+    }
+    c.fillStyle = '#e3d6ba';
+    c.fillRect(0, ground - 11, worldWidth, worldHeight - ground + 11);
+    for (let i = Math.floor(camera / 10); i < (camera + worldWidth) / 10; i++) {
+      const x = i * 10 - camera;
+      const y = ground + 6 + (i * 113 % 46);
+      line(x, y, x + 3 + i % 7, y, '#b8a785', 1);
+      if (!(i % 7)) oval(x, y + 7, 4, 2, '#c0b59b', '#928671', 1);
+    }
+    line(0, ground, worldWidth, ground, '#6d665c', 1.6);
+    // Trail of paired tread marks behind the back wheels.
+    for (let x = Math.floor((pos - 29) / 9) * 9; x > camera; x -= 9) {
+      if (holes.some(center => abs(center - x) < 52)) continue;
+      line(x - camera, ground + 1, x - camera - 4, ground + 5, '#a08c6b', 2);
+    }
+    for (const [i, center] of holes.entries()) {
+      if (abs(center - camera - worldWidth / 2) > worldWidth / 2 + 72) continue;
+      group(center - camera, ground, 0, 1, () => {
+        path('M-62 0L-54 -6L-48 -4Q0 -20 48 -4L56 -6L61 0Q41 44 0 46Q-42 45 -62 0Z', '#b09979', '#6c655b', 1.5);
+        path('M-51 -1Q0 -16 51 -1Q36 39 0 39Q-31 38 -51 -1Z', '#534e48', ink, 1.6);
+        path('M-30 20Q-11 0 41 4Q10 51 -30 20', '#807464', null);
+        path('M-44 0Q-6 -12 47 -1', null, '#fbefd0', 2.4);
+        oval(-16, 23, 6, 2.5, '#645649');
+        oval(12, 14, 4, 2, '#645649');
+        if (i < passed) path('M-7 12L-1 18L10 6', null, cream, 3.2);
+      });
+    }
+    group(finish + 44 - camera, ground, 0, 1, () => {
+      line(0, 0, 0, -89, ink, 3);
+      path('M1 -86Q16 -96 39 -84L36 -60Q16 -70 1 -60Z', red, ink, 1.9);
+      text('★', 18, -70, 18, cream);
+      oval(0, -90, 4, 4, gold, ink);
+      oval(0, 1, 11, 3, '#998566');
+    });
+  }
+
+  function paintCourse() {
+    c = surfaceContext;
+    const camera = min(max(0, pos - worldWidth * .245), max(0, finish + 103 - worldWidth));
+    const x = pos - camera;
+    const y = ground - lift;
+    landscape(camera);
+    if (state !== 'stuck' && state !== 'sink' && lift >= 0) {
+      oval(x, ground, 40 - lift * .21, 3.8, '#251f1638');
+    }
+    const stuck = state === 'stuck';
+    if (stuck) {
+      group(x + 24, y - 79, .1, 1, () => {
+        oval(0, 0, 14, 14, red, ink, 1.8);
+        text('!', 0, 7, 21, cream);
+      });
+    }
+    const spin = stuck ? 0 : clock;
+    group(x, y, angle, .48, () => rover(pos / .48, spin));
+    if (state === 'sink' || stuck || lift < 0) {
+      group(holes[passed] - camera, ground, 0, 1, () => {
+        path('M-54 9Q-19 41 16 31Q38 28 54 9Q23 77 -40 35Z', '#d2bd98', '#6c655b', 1.4);
+      });
+    }
+    vehicle.style.transform = `translate(${(x - 49) * scale}px,${(y - 71) * scale}px)`;
+  }
+  function sizeCourse() {
+    const width = track.clientWidth, height = track.clientHeight;
+    if (!width || !height) return;
+    scale = max(.74, min(1, width / 650));
+    worldWidth = width / scale;
+    worldHeight = height / scale;
+    ground = worldHeight - 55;
+    surfaceContext = fitSurface(surface, width, height);
+    surfaceContext.scale(scale, scale);
+    vehicle.style.width = 98 * scale + 'px';
+    vehicle.style.height = 85 * scale + 'px';
+    paintCourse();
+  }
+  function schedule() {
+    if (!visible || document.hidden || loop || reduced.matches ||
+        state === 'finish' || state === 'stuck') return;
+    loop = requestAnimationFrame(now => {
+      loop = 0;
+      if (visible && !document.hidden && !reduced.matches) {
+        const dt = last ? min((now - last) / 1000, .05) : 0;
+        last = now;
+        advance(dt);
+        paintCourse();
+        if (state === 'finish' || state === 'stuck') last = 0;
+        schedule();
+      }
+    });
+  }
+  function resume() {
+    last = 0;
+    schedule();
+  }
+  vehicle.addEventListener('pointerdown', e => {
+    if (e.isPrimary && e.button === 0) vehicle.setPointerCapture(e.pointerId);
+  });
+  vehicle.addEventListener('click', tapRover);
+  vehicle.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) tapRover(); }
+  });
+  reduced.addEventListener('change', () => { reset(); sizeCourse(); resume(); });
+  document.addEventListener('visibilitychange', resume);
+  run.hidden = false;
+  reset();
+  sizeCourse();
+  new ResizeObserver(sizeCourse).observe(track);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= .65;
+    resume();
+  }, {threshold: [0, .65]}).observe(track);
 })();
