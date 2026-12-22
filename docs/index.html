@@ -554,6 +554,8 @@
       .nyt-nav { padding: 0 14px; }
     }
   </style>
+  <link rel="stylesheet" href="archive.css">
+  <script defer src="archive.js"></script>
 </head>
 <body>
 
@@ -572,15 +574,44 @@
   <!-- ОБЛОЖКА (В ДУХЕ NYT SNOW FALL) -->
   <header class="hero-curtain">
     <canvas id="starCanvas"></canvas>
+    <div id="archive" hidden>
+      <div class="archive-bar">
+        <span class="archive-brand">
+          <svg width="37" height="32" viewBox="0 0 42 36" fill="none" aria-hidden="true">
+            <circle cx="21" cy="18" r="13" stroke="currentColor" stroke-width="1.5"/>
+            <ellipse cx="21" cy="18" rx="22" ry="6" transform="rotate(-32 21 18)" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="33" cy="6" r="3" fill="#ff7047"/>
+          </svg>
+          Lavochkin Pipeline
+        </span>
+        <button type="button" class="archive-skip">К тексту <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="archive-heading" aria-hidden="true">
+        <div>Луна-10 <b>✦</b> 3 апреля 1966</div>
+        Лавина <i>фактов</i>
+      </div>
+      <button type="button" class="archive-action" aria-describedby="archive-status">
+        <canvas aria-hidden="true"></canvas>
+        <span class="archive-hint">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 10l13 5-6 2-2 6zM5 5l2 2M10 1v4M1 10h4M4 16l2.5-2.5M14 6l2-2"/>
+          </svg>
+          Нажимайте на книги и папки
+        </span>
+        <span class="archive-counter" aria-hidden="true"><span class="archive-meter"></span><span class="archive-count"></span></span>
+      </button>
+      <span id="archive-status" role="status"></span>
+    </div>
     <div class="hero-inner">
       <span class="hero-series">Мультимедийное расследование • Digital Humanities</span>
-      <h1 class="hero-title">
+      <h1 class="hero-title" tabindex="-1">
         Лавина фактов
         <span>Как 24 637 страниц архивов NASA сжимаются до двух доказанных истин о станции «Луна-10»</span>
       </h1>
       <p class="hero-deck">Весной 1966 года советский аппарат впервые вышел на окололунную орбиту. Полвека спустя языковая модель нашла в рассекреченных отчётах 44 упоминания его приборов — но строгую проверку по первоисточнику выдержали лишь два.</p>
       <div class="hero-byline">Исследовательская система Lavochkin Pipeline • Корпус NASA NTRS (1965–1991)</div>
       <a href="#part-1" class="scroll-cue">Листайте вниз, чтобы начать чтение ↓</a>
+      <button type="button" class="archive-replay" hidden>↻ Разобрать архив заново</button>
     </div>
   </header>
 
@@ -848,6 +879,7 @@
     }));
 
     function drawStars() {
+      if (document.body.classList.contains('archive-open')) return;
       sCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
       flakes.forEach(f => {
         f.y += f.vy;
@@ -858,8 +890,9 @@
         sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         sCtx.fill();
       });
-      requestAnimationFrame(drawStars);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(drawStars);
     }
+    document.addEventListener('archive-closed', () => { resizeStar(); drawStars(); });
     drawStars();
 
     // Мультимедийная врезка в Части II

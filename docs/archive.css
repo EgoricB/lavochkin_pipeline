@@ -1,0 +1,144 @@
+/* Интерактивная обложка. Пока скрипт не готов, доступен обычный лонгрид. */
+.archive-open .hero-curtain {
+  min-height: max(540px, 100svh);
+  padding: 0;
+  background: #070d15;
+}
+.archive-open .hero-inner, .archive-open #starCanvas,
+.archive-top .nyt-nav, .archive-top .read-progress { display: none; }
+#archive {
+  --copper: #ff8256;
+  --ivory: #f7edda;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ivory);
+  background: radial-gradient(ellipse at 50% 55%, #33434b 0%, #142432 37%, #09121e 71%, #060c14);
+  transition: opacity .42s ease;
+}
+#archive.closing { opacity: 0; pointer-events: none; }
+#archive button, .archive-replay {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.archive-bar, .archive-brand, .archive-skip, .archive-heading div,
+.archive-hint, .archive-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.archive-bar {
+  position: absolute;
+  z-index: 2;
+  left: 3.4%; right: 3.4%;
+  top: clamp(10px, 2.8svh, 36px);
+  justify-content: space-between;
+  pointer-events: none;
+}
+.archive-brand {
+  font: 600 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  gap: 12px;
+}
+.archive-skip {
+  font: 500 14px var(--sans);
+  gap: 12px;
+  min-height: 44px;
+  pointer-events: auto;
+}
+.archive-skip span { font: 24px/1 Arial, sans-serif; transition: transform .2s; }
+.archive-skip:hover span { transform: translateX(4px); color: var(--copper); }
+.archive-heading {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  text-align: center;
+  top: max(52px, 8.5svh);
+  font: 600 min(12svh, 10.1vw) / 1.15 var(--serif);
+  letter-spacing: -.042em;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: 0 2px 20px #080f1c85;
+}
+.archive-heading i { font-weight: 600; }
+.archive-heading div {
+  gap: 16px;
+  text-transform: uppercase;
+  font: 500 clamp(10px, 1.45svh, 14px) var(--mono);
+  letter-spacing: .18em;
+  color: #e8c799;
+  margin-bottom: 1.1svh;
+}
+.archive-heading div::before, .archive-heading div::after {
+  content: "";
+  width: 56px;
+  height: 1px;
+  background: #ddb47a78;
+}
+.archive-heading b { color: var(--copper); }
+.archive-action {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  user-select: none;
+  outline-offset: -6px;
+}
+.archive-action canvas { display: block; width: 100%; height: 100%; }
+.archive-hint, .archive-counter {
+  position: absolute;
+  width: 100%;
+  gap: 12px;
+  left: 0;
+}
+.archive-hint {
+  bottom: max(49px, 8.5%);
+  font: 500 clamp(15px, 2.1svh, 21px) var(--sans);
+}
+.archive-hint svg { color: var(--copper); animation: archive-pulse 2.4s infinite ease-in-out; }
+.archive-counter {
+  bottom: max(19px, 4%);
+  font: 12px var(--mono);
+  color: #e2d5bf;
+}
+.archive-meter { display: flex; gap: 3px; }
+.archive-meter span { width: clamp(5px, .7vw, 11px); height: 5px; background: #faf0dc4a; }
+.archive-meter .done { background: var(--copper); box-shadow: 0 0 8px #fc67384a; }
+#archive-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.archive-replay {
+  margin-top: 20px;
+  font: 12px var(--mono);
+  color: #b7c5d6;
+  padding: 8px;
+}
+.hero-title:focus { outline: none; }
+@keyframes archive-pulse {
+  50% { transform: translate(3px, 3px) scale(.88); }
+}
+@media (max-aspect-ratio: 4/5) {
+  .archive-heading { top: 13%; font-size: 11.6vw; }
+  .archive-heading div { margin-bottom: 2.2svh; }
+  .archive-hint { bottom: 12%; }
+  .archive-counter { bottom: 7%; }
+}
+@media (max-width: 650px) {
+  .archive-brand { font-size: 10px; gap: 7px; }
+  .archive-brand svg { width: 29px; }
+  .archive-skip { font-size: 13px; gap: 6px; }
+  .archive-bar { left: 5%; right: 5%; }
+  .archive-heading div { gap: 10px; font-size: 10px; }
+  .archive-heading div::before, .archive-heading div::after { width: 26px; }
+  .archive-hint { gap: 8px; }
+  .nyt-brand { display: none; }
+  .hero-curtain { padding: 90px 20px 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #archive, .archive-skip span { transition: none; }
+  .archive-hint svg, .scroll-cue { animation: none; }
+  html { scroll-behavior: auto; }
+}
