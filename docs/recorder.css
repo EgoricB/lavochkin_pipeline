@@ -1,0 +1,102 @@
+.recorder {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4vw, 36px);
+  margin: 30px 0 34px;
+  padding: 20px 22px;
+  border-block: 1px solid #baae98;
+  background: #f2ede1;
+  color: #192a38;
+  line-height: 1.3;
+}
+.recorder figcaption { flex: 1; min-width: 0; }
+.recorder button {
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  background: none;
+  touch-action: manipulation;
+  color: inherit;
+}
+.recorder button:focus-visible, .tape-seek:focus-within {
+  outline: 2px solid #ad3920;
+  outline-offset: 3px;
+}
+.tape-deck { width: 31%; }
+.tape-deck svg { display: block; width: 100%; }
+.tape-deck:hover { filter: brightness(1.05); }
+.tape-deck:active { transform: translateY(2px); }
+.tape-spin { animation: tape-spin 1.7s linear infinite paused; }
+.playing .tape-spin { animation-play-state: running; }
+@keyframes tape-spin { to { transform: rotate(360deg); } }
+.playing .tape-led { fill: #ff613b; }
+.playing .tape-play, .recorder:not(.playing) .tape-pause { display: none; }
+.tape-label, .tape-length {
+  font: 500 11px var(--mono);
+  color: #4a5960;
+}
+.tape-label { text-transform: uppercase; letter-spacing: .09em; }
+.tape-label span { color: #ae4024; margin-inline: 5px; }
+.tape-title { font: 700 clamp(22px, 4.5vw, 28px)/1.24 var(--serif); margin: 5px 0; }
+.tape-controls:not([hidden]) { display: flex; align-items: center; gap: 12px; }
+.tape-controls button {
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.tape-controls button span {
+  width: 36px;
+  height: 36px;
+  background: #aa391f;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.tape-controls button:hover span { background: #892b15; }
+.tape-controls button span::before {
+  content: "";
+  margin-left: 3px;
+  border-left: 11px solid #fff9ee;
+  border-block: 7px solid transparent;
+}
+.playing .tape-controls button span::before {
+  margin: 0;
+  height: 14px;
+  width: 5px;
+  border-block: none;
+  border-inline: 4px solid #fff9ee;
+}
+.tape-seek { flex: 1; position: relative; height: 44px; }
+.tape-seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.tape-wave { display: flex; align-items: center; height: 100%; gap: 1px; }
+.tape-wave i { flex: 1; background: #829091; border-radius: 1px; }
+.tape-wave i.played { background: #aa391f; }
+.tape-credit { font: 12px var(--sans); color: #4f6064; text-underline-offset: 3px; }
+.recorder audio:not([hidden]) { width: 45%; }
+@media (max-width: 590px) {
+  .recorder {
+    padding: 14px;
+    gap: 12px;
+    display: grid;
+    grid-template-columns: 31% minmax(0, 1fr);
+  }
+  .tape-deck { width: 100%; grid-row: 1; }
+  .recorder figcaption { display: contents; }
+  .tape-label { grid-area: 1 / 2; align-self: center; margin-bottom: 30px; font-size: 10px; }
+  .tape-label span { margin-inline: 0; }
+  .tape-title { grid-area: 1 / 2; align-self: center; margin: 13px 0 0; font-size: min(5vw, 24px); }
+  .tape-controls, .tape-credit, .recorder audio:not([hidden]) { grid-column: 1 / -1; width: 100%; }
+  .tape-credit { justify-self: start; width: fit-content; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-spin { animation: none; }
+}

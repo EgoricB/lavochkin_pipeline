@@ -169,7 +169,7 @@
   }
 
   // Keep the real focusable target over the illustration as it moves.
-  const actors = {launch: rocket, walk: engineer};
+
   const baseSize = .6;
   let active, frame, start, impulse, w, h, speedup;
   function fitSurface(surface, width, height) {
@@ -264,23 +264,29 @@
     frame = requestAnimationFrame(animate);
   }
 
-  function enableIllustration(button) {
-    const scene = button.dataset.scene;
+  function drawRocketIcon(button) {
     fitSurface(button.querySelector('canvas'), 100, 120);
     oval(50, 110, 30, 3, '#4d382f29');
     for (const [x, y] of [[15, 54], [86, 34], [77, 14]]) {
       line(x - 3, y, x + 3, y, '#a47145', 1);
       line(x, y - 3, x, y + 3, '#a47145', 1);
     }
-    group(50, 110, 0, baseSize, () => actors[scene](0, 0));
+    group(50, 110, 0, baseSize, () => rocket(0, false));
+  }
+  function enableIllustration(button) {
     button.dataset.label = button.getAttribute('aria-label');
     button.addEventListener('click', () => play(button));
     button.hidden = false;
   }
-  enableIllustration(document.querySelector('[data-scene="launch"]'));
+  const launch = document.querySelector('[data-scene="launch"]');
+  drawRocketIcon(launch);
+  enableIllustration(launch);
   const walk = document.querySelector('[data-scene="walk"]');
-  if (portrait.naturalWidth) enableIllustration(walk);
-  else portrait.addEventListener('load', () => enableIllustration(walk), {once: true});
+  // The idle illustration contains the complete figure. Wait for the
+  // separate head sprite to decode before enabling the animated version.
+  Promise.all([walk.querySelector('img').decode(), portrait.decode()])
+    .then(() => enableIllustration(walk))
+    .catch(() => { walk.hidden = false; walk.disabled = true; });
   window.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
   window.addEventListener('resize', stop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });

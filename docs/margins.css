@@ -21,16 +21,16 @@
   height: 120px;
   transform-origin: 50px 110px;
 }
-.margin-play canvas {
+.margin-play :is(canvas, img) {
   display: block;
   width: 100%;
   height: 100%;
   transition: transform .18s;
   transform-origin: 50% 95%;
 }
-.margin-play:hover canvas, .margin-play:focus-visible canvas { transform: translateY(-5px) rotate(-5deg); }
+.margin-play:hover :is(canvas, img), .margin-play:focus-visible :is(canvas, img) { transform: translateY(-5px) rotate(-5deg); }
 .margin-play.moving { z-index: 103; }
-.margin-play.moving canvas { visibility: hidden; }
+.margin-play.moving :is(canvas, img) { visibility: hidden; }
 .margin-play:focus-visible, .moon-track button:focus-visible {
   outline: 2px dashed #b13921;
   outline-offset: 3px;
@@ -126,6 +126,6 @@
 }
 .moon-run[data-state="stuck"] #moon-hint { color: #a2351d; }
 @media (prefers-reduced-motion: reduce) {
-  .margin-play:hover canvas { transform: none; }
-  .margin-play canvas { transition: none; }
+  .margin-play:hover :is(canvas, img) { transform: none; }
+  .margin-play :is(canvas, img) { transition: none; }
 }
