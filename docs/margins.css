@@ -1,0 +1,49 @@
+.margin-play:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 22px auto 0;
+  padding: 0 16px 0 0;
+  border: 0;
+  background: none;
+  color: #962e1f;
+  font: 600 15px/1.35 var(--sans);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.margin-play canvas {
+  width: min(25vw, 108px);
+  height: auto;
+  transition: transform .24s;
+}
+.margin-play span {
+  border-bottom: 1px dashed #a3382a80;
+  padding: 4px 0;
+}
+.margin-play::after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  background: #a23826 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M11 8L20 14L11 20Z' fill='white'/%3E%3C/svg%3E") center/contain;
+}
+.margin-play:hover span { border-bottom-style: solid; }
+.margin-play:hover canvas { transform: translateY(-4px) rotate(-5deg); }
+.margin-play:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.margin-film {
+  position: fixed;
+  inset: 0;
+  z-index: 102;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (max-width: 440px) {
+  .margin-play:not([hidden]) { gap: 8px; padding: 0; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .margin-play:hover canvas { transform: none; }
+  .margin-play canvas { transition: none; }
+}

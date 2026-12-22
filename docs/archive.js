@@ -412,6 +412,7 @@
         p.lift = entry * (75 + i * 3);
       } else p.lift = 0;
       if (p.y !== floor || p.lift) settled = false;
+      if (drag?.moving && drag.book === p) continue;
       ctx.save();
       ctx.translate(p.x, p.y - p.lift);
       if (levels[p.pile] === p.h - 1) {
@@ -430,7 +431,7 @@
       ctx.restore();
     }
     const folder = pieces[14];
-    if (!folder.removed) {
+    if (!folder.removed && !(drag?.moving && drag.book === folder)) {
       ctx.save();
       ctx.translate(folder.x, folder.y - folder.lift);
       if (hovered === folder) ctx.filter = 'brightness(1.13)';
@@ -467,6 +468,17 @@
     ctx.resetTransform();
     ctx.drawImage(pileLayer, 0, 0);
     ctx.restore();
+    moveCat(now, progress);
+    if (drag?.moving) {
+      const p = drag.book;
+      ctx.save();
+      ctx.translate(p.x + drag.dx, p.y - p.lift + drag.dy);
+      ctx.rotate(Math.atan(drag.dx / 480) * .35);
+      project(ctx, p, pitch, p.yaw, p.roll);
+      const insert = inserts[pieces.indexOf(p)];
+      if (insert) sheet(ctx, ...insert);
+      ctx.restore();
+    }
     for (const p of pieces) {
       if (!p.removed || now - p.removed > 1100) continue;
       const t = (now - p.removed) / 1000;
@@ -514,20 +526,30 @@
     status.textContent = remaining ? 'Осталось разобрать: ' + remaining : 'Архив разобран';
     [...meter.children].forEach((el, i) => el.classList.toggle('done', i < done));
   }
-  function remove(event) {
+  function remove(event, selected, toss) {
     if (!active || closing || !remaining) return;
     if (pieces.some(p => !p.removed && p.y === undefined)) {
       cancelAnimationFrame(frame);
       draw(performance.now());
     }
     const p = event.detail ? pick(event) : null;
-    const target = p || pieces.findLast(book => !book.removed);
+    const target = selected || p || pieces.findLast(book => !book.removed);
     const now = performance.now();
     lastHit = now;
-    const dir = abs(target.x) < 70 ? (remaining % 2 ? 1 : -1) : Math.sign(target.x);
+    if (target.removed) return;
+    taps.push(now);
+    if (taps.length > 5) taps.shift();
+    if (taps.length === 5 && now - taps[0] < 1300 && !launch) {
+      notice('Тише, вы в архиве!');
+      taps.length = 0;
+    }
+    const dir = toss && abs(toss.dx) > 5 ? Math.sign(toss.dx) : abs(target.x) < 70 ? (remaining % 2 ? 1 : -1) : Math.sign(target.x);
+    const speed = toss ? 1000 / max(120, event.timeStamp - toss.start) : 0;
+    if (toss) target.x += toss.dx;
     Object.assign(target, {
-      removed: reduced.matches ? -Infinity : now, startY: target.y - target.lift,
-      vx: dir * (640 + choice(380)), speed: 500 + choice(270),
+      removed: reduced.matches ? -Infinity : now, startY: target.y - target.lift + (toss?.dy || 0),
+      vx: dir * (toss ? min(2100, 330 + abs(toss.dx) * speed) : 640 + choice(380)),
+      speed: toss ? max(-900, min(1550, 230 - toss.dy * speed)) : 500 + choice(270),
       flip: jitter(5), spin: dir * (1.5 + choice(2.4))
     });
     if (!reduced.matches) {
@@ -550,6 +572,7 @@
     update();
     requestDraw();
     if (!remaining) {
+      clearTimeout(hintTimer);
       root.querySelector('.archive-hint').textContent = 'Архив разобран';
       closing = setTimeout(finish, reduced.matches ? 0 : 930);
     }
@@ -559,6 +582,11 @@
   function start() {
     if (active) return;
     active = true;
+    launch = perch = catPos = drag = null;
+    suppressClick = false;
+    cat.hidden = true;
+    cat.classList.remove('flying');
+    taps.length = 0;
     remaining = total;
     started = previous = lastHit = performance.now();
     for (const p of pieces) p.removed = 0;
@@ -574,6 +602,7 @@
   function finish() {
     if (!active) return;
     clearTimeout(closing);
+    clearTimeout(hintTimer);
     root.classList.add('closing');
     closing = setTimeout(() => {
       active = false;
@@ -594,11 +623,110 @@
     window.scrollTo({top: 0, behavior: 'instant'});
     action.focus({preventScroll: true});
   });
-  action.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse') { hovered = pick(e); requestDraw(); }
+  // The archivist perches on a stack. Tapping the cat also dislodges a book.
+  const cat = root.querySelector('.archive-cat');
+  const pupils = cat.querySelector('.cat-pupils');
+  let perch, launch, catPos, drag, suppressClick, hintTimer;
+  const taps = [];
+  function moveCat(now, progress) {
+    if (total - remaining < 3 || !remaining) {
+      cat.hidden = true;
+      return;
+    }
+    const pile = pieces.findLast(p => p.pile === 0 && !p.removed)
+      || pieces.findLast(p => p.pile === 1 && !p.removed)
+      || pieces.findLast(p => !p.removed);
+    if (!perch) perch = {appeared: now};
+    perch.book = pile;
+    let size = max(.42, scale * .82);
+    let x = width / 2 + pile.x * scale;
+    let y = top + scale * (pile.y - pile.lift - pile.h * .5) - 53 * size;
+    const age = reduced.matches ? 1 : ease((now - perch.appeared) / 370);
+    let angle = 0;
+    if (launch) {
+      const t = reduced.matches ? 1 : clamp((now - launch.start) / 2850);
+      if (t >= 1) {
+        launch = null;
+        cat.classList.remove('flying');
+      } else {
+        const a = tau * t;
+        const cy = top + (226 + 23 * progress - extra * (1 - progress * .45)) * scale;
+        const rx = min(372 * scale, width * .4);
+        const blend = ease(min(t, 1 - t) * 5);
+        x = (launch.x * (1 - t) + x * t) * (1 - blend) + (width / 2 - rx * cos(a)) * blend;
+        y = (launch.y * (1 - t) + y * t) * (1 - blend) + (cy - scale * 129 * sin(a + .5)) * blend;
+        size *= 1 - .38 * blend;
+        angle = a;
+      }
+    }
+    catPos = {x, y};
+    cat.hidden = false;
+    cat.style.transform = `translate(${x}px,${y}px) rotate(${angle}rad) scale(${size * age}) translate(-70px,-59px)`;
+  }
+  function notice(message) {
+    clearTimeout(hintTimer);
+    const line = hint.querySelector('span');
+    if (!line) return;
+    line.textContent = message;
+    hintTimer = setTimeout(() => { line.textContent = prompt.querySelector('span').textContent; }, 2100);
+  }
+  cat.addEventListener('click', () => {
+    if (!perch || launch || closing || !active) return;
+    if (!reduced.matches) {
+      launch = {...catPos, start: performance.now()};
+      cat.classList.add('flying');
+    }
+    const book = perch.book;
+    if (!book.removed) remove({detail: 0}, book);
+    notice(reduced.matches ? 'Кот одобрил' : 'Кот вышел на орбиту');
+    action.focus({preventScroll: true});
   });
+
+  // Preserve native vertical scrolling on touch screens. A horizontal swipe
+  // or mouse drag detaches just the selected volume from the resting layer.
+  function releaseDrag() {
+    if (!drag) return;
+    drag = null;
+    cached = null;
+    hovered = null;
+    requestDraw();
+  }
+  action.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || closing || !remaining) return;
+    suppressClick = false;
+    const book = pick(e);
+    if (!book || book.y === undefined) return;
+    action.setPointerCapture(e.pointerId);
+    drag = {book, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, start: e.timeStamp};
+  });
+  action.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
+    if (catPos && !reduced.matches) {
+      const dx = e.clientX - catPos.x, dy = e.clientY - catPos.y + scrollY;
+      const r = max(60, hypot(dx, dy));
+      pupils.setAttribute('transform', `translate(${5 * dx / r} ${2 * dy / r})`);
+    }
+    if (drag && drag.id === e.pointerId) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moving && hypot(dx, dy) < 8) return;
+      if (!drag.moving) cached = null;
+      Object.assign(drag, {moving: true, dx: dx / scale, dy: dy / scale});
+      suppressClick = true;
+    } else if (e.pointerType === 'mouse') hovered = pick(e);
+    requestDraw();
+  });
+  action.addEventListener('pointerup', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (drag.moving) remove(e, drag.book, drag);
+    releaseDrag();
+  });
+  action.addEventListener('lostpointercapture', releaseDrag);
+  action.addEventListener('pointercancel', releaseDrag);
   action.addEventListener('pointerleave', () => { hovered = null; requestDraw(); });
-  action.addEventListener('click', remove);
+  action.addEventListener('click', e => {
+    if (!e.detail || !suppressClick) remove(e);
+    suppressClick = false;
+  });
   skip.addEventListener('click', finish);
   window.addEventListener('keydown', e => {
     if (active && e.key === 'Escape' && scrollY < height) finish();

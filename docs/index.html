@@ -554,8 +554,10 @@
       .nyt-nav { padding: 0 14px; }
     }
   </style>
-  <link rel="stylesheet" href="archive.css">
-  <script defer src="archive.js"></script>
+  <link rel="stylesheet" href="archive.css?v=2">
+  <script defer src="archive.js?v=2"></script>
+  <link rel="stylesheet" href="margins.css">
+  <script defer src="margins.js"></script>
 </head>
 <body>
 
@@ -596,9 +598,45 @@
           <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M10 10l13 5-6 2-2 6zM5 5l2 2M10 1v4M1 10h4M4 16l2.5-2.5M14 6l2-2"/>
           </svg>
-          Нажимайте на книги и папки
+          <span>Нажимайте на книги или бросайте их</span>
         </span>
         <span class="archive-counter" aria-hidden="true"><span class="archive-meter"></span><span class="archive-count"></span></span>
+      </button>
+      <button type="button" class="archive-cat" hidden aria-label="Запустить кота-архивариуса на орбиту">
+        <svg viewBox="0 0 140 118" fill="none" aria-hidden="true">
+          <g class="cat-glass">
+            <circle cx="70" cy="59" r="57" fill="#accbda" fill-opacity=".26" stroke="#f9edcf" stroke-width="3"/>
+            <path d="M24 48 Q29 24 54 16" stroke="white" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <g class="cat-head" stroke-linecap="round" stroke-linejoin="round">
+            <path fill="#13171c" stroke="#c49d68" stroke-width="1.5" d="M21 71 Q21 60 26 49 L23 15 Q23 10 29 13 L54 32 Q70 28 86 32 L111 13 Q117 10 117 15 L114 49 Q120 62 119 73 Q116 104 70 104 Q23 102 21 71Z"/>
+            <path fill="#bc7557" d="M31 43 L29 23 L46 36Z M109 43 L111 23 L94 36Z"/>
+            <path fill="#f3e5cb" d="M41 88 Q40 76 57 74 Q68 72 70 58 Q73 72 83 74 Q101 76 99 88 Q71 116 41 88Z"/>
+            <g class="cat-eyes">
+              <g fill="#f4c160">
+                <ellipse cx="48" cy="60" rx="13" ry="12"/>
+                <ellipse cx="92" cy="60" rx="13" ry="12"/>
+              </g>
+              <g class="cat-pupils">
+                <g fill="#151418">
+                  <ellipse cx="48" cy="60" rx="6" ry="10"/>
+                  <ellipse cx="92" cy="60" rx="6" ry="10"/>
+                </g>
+                <g fill="#fff9ee">
+                  <circle cx="46" cy="56" r="2.5"/><circle cx="90" cy="56" r="2.5"/>
+                </g>
+              </g>
+            </g>
+            <path fill="#a1513e" d="M64 76 Q70 73 76 76 L70 82Z"/>
+            <path stroke="#4c322c" stroke-width="1.8" d="M70 82 q-5 7 -10 2 M70 82 q5 7 10 2"/>
+            <path stroke="#e9dcc2" stroke-width="1.6" d="M48 80 L6 73 M46 85 L9 89 M92 80 L134 73 M94 85 L131 89"/>
+          </g>
+          <path fill="#e05230" stroke="#251a15" stroke-width="2" d="M38 96 Q70 104 102 96 L104 105 Q70 116 36 105Z"/>
+          <g fill="#efe2ce" stroke="#322823" stroke-width="2">
+            <path d="M17 106 C17 84 48 85 48 106 Q48 118 32 115 Q16 117 17 106Z M26 115v-8 M36 115v-8"/>
+            <path d="M92 106 C92 84 123 85 123 106 Q123 118 108 115 Q92 117 92 106Z M102 115v-8 M112 115v-8"/>
+          </g>
+        </svg>
       </button>
       <span id="archive-status" role="status"></span>
     </div>
@@ -621,6 +659,10 @@
       <span class="part-num">Часть I</span>
       <h2>Три минуты тишины над Луной</h2>
       <p class="part-subtitle">3 апреля 1966 года. Станция АМС Е-6С («Луна-10») выходит на орбиту спутника Земли — и сразу превращается в загадку для историков.</p>
+      <button class="margin-play" data-scene="launch" hidden>
+        <canvas aria-hidden="true" width="216" height="160"></canvas>
+        <span>Запустить «Луну-10»</span>
+      </button>
     </div>
 
     <div class="prose-col">
@@ -660,6 +702,10 @@
       <span class="part-num">Часть II</span>
       <h2>Разрыв между событием и строкой в PDF</h2>
       <p class="part-subtitle">Почему три одинаковых абзаца в разных отчётах NASA не доказывают исторический факт.</p>
+      <button class="margin-play" data-scene="walk" hidden>
+        <canvas aria-hidden="true" width="216" height="160"></canvas>
+        <span>Позвать инженера</span>
+      </button>
     </div>
 
     <div class="wide-spread">
@@ -828,6 +874,11 @@
     <div class="protocol-pill" id="finalProtocol">
       ПРОТОКОЛ ВЕРИФИКАТОРА: Проверено 0 из 4 карточек • Точность аудита: 0%
     </div>
+
+    <button class="margin-play" data-scene="ride" hidden>
+      <canvas aria-hidden="true" width="216" height="160"></canvas>
+      <span>Прокатить луноход</span>
+    </button>
 
     <div class="epilogue-actions">
       <a href="https://egoricb.github.io/lavochkin_pipeline/" target="_blank" class="cta-dark">Открыть Интерактивный атлас тем (NMF) →</a>

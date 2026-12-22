@@ -89,7 +89,30 @@
   user-select: none;
   outline-offset: -6px;
 }
-.archive-action canvas { display: block; width: 100%; height: 100%; }
+#archive .archive-action { touch-action: pan-y pinch-zoom; }
+.archive-action canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.archive-action:active canvas { cursor: grabbing; }
+.archive-cat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 140px;
+  height: 118px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.archive-cat svg { display: block; overflow: visible; }
+.cat-glass { opacity: 0; }
+.archive-cat.flying { pointer-events: none; }
+.flying .cat-glass { opacity: 1; }
+.cat-head, .cat-eyes { transform-origin: 70px 60px; }
+.cat-head { transition: transform .18s; }
+.archive-cat:is(:hover, :focus-visible) .cat-head { transform: rotate(9deg) translateY(-4px); }
+.cat-eyes { animation: cat-blink 4.3s infinite; }
+@keyframes cat-blink {
+  0%, 92%, 98%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(.05); }
+}
 .archive-hint, .archive-counter {
   position: absolute;
   width: 100%;
@@ -133,12 +156,13 @@
   .archive-bar { left: 5%; right: 5%; }
   .archive-heading div { gap: 10px; font-size: 10px; }
   .archive-heading div::before, .archive-heading div::after { width: 26px; }
-  .archive-hint { gap: 8px; }
+  .archive-hint { gap: 7px; font-size: min(3.9vw, 15px); }
+  .archive-hint svg { width: 21px; }
   .nyt-brand { display: none; }
   .hero-curtain { padding: 90px 20px 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #archive, .archive-skip span { transition: none; }
-  .archive-hint svg, .scroll-cue { animation: none; }
+  #archive, .archive-skip span, .cat-head { transition: none; }
+  .archive-hint svg, .scroll-cue, .cat-eyes { animation: none; }
   html { scroll-behavior: auto; }
 }
