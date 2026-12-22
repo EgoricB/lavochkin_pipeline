@@ -57,15 +57,66 @@
   user-select: none;
 }
 .moon-track canvas { display: block; width: 100%; height: 100%; }
-.moon-count {
-  position: absolute;
-  top: 10px;
-  left: 2%;
-  font: 600 12px var(--mono);
-  color: #35485a;
-  letter-spacing: .09em;
+.moon-hud {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  align-items: end;
+  text-align: left;
+  padding: 14px 2% 12px;
+  border-top: 1px solid var(--rule);
+  gap: clamp(12px, 4vw, 56px);
+  font: 600 clamp(13px, 1.6vw, 16px)/1.3 var(--mono);
+  color: #233a4a;
+  font-variant-numeric: tabular-nums;
+}
+.moon-hud span {
+  display: block;
+  font: 600 clamp(10px, 1.4vw, 12px) var(--mono);
+  letter-spacing: .06em;
+  color: #536978;
   text-transform: uppercase;
-  pointer-events: none;
+  margin-bottom: 5px;
+}
+.moon-count { font-size: clamp(20px, 3.2vw, 34px); line-height: 1; }
+.moon-goal {
+  position: relative;
+  padding-bottom: 8px;
+  background: linear-gradient(#d7d9d4, #d7d9d4) 0 100%/100% 3px no-repeat;
+}
+.moon-goal::after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  background: #d94525;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--progress, 0));
+}
+.moon-goal.reached, .moon-goal.reached span { color: #186550; }
+.moon-goal.reached::after { background: currentColor; }
+.moon-goal.reached::before { content: "✓"; float: right; }
+.moon-track button:hover { background: radial-gradient(ellipse, #ffe2a324, transparent 70%); }
+.moon-run[data-state="ready"] button::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  top: -23px;
+  left: calc(50% - 7px);
+  border: solid #ba3a23;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moon-run[data-state="ready"] button::before { animation: moon-cue 1.5s ease-in-out infinite alternate; }
+  @keyframes moon-cue { to { translate: 0 -7px; } }
+}
+@media (max-width: 520px) {
+  .moon-hud { gap: 9px; padding-inline: 1%; font-size: 12px; grid-template-columns: 1.2fr 1fr 1fr; }
+  .moon-hud span { letter-spacing: 0; }
+  .moon-odometer { overflow-wrap: anywhere; }
 }
 #moon-hint {
   font: 500 14px/1.5 var(--sans);

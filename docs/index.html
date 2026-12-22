@@ -556,8 +556,8 @@
   </style>
   <link rel="stylesheet" href="archive.css?v=2">
   <script defer src="archive.js?v=2"></script>
-  <link rel="stylesheet" href="margins.css?v=3">
-  <script defer src="margins.js?v=3"></script>
+  <link rel="stylesheet" href="margins.css?v=4">
+  <script defer src="margins.js?v=4"></script>
 </head>
 <body>
 
@@ -878,10 +878,14 @@
     </div>
 
     <figure class="moon-run" hidden aria-label="Лунный маршрут">
+      <div class="moon-hud">
+        <div class="moon-odometer"><span>Пробег</span><strong class="moon-count">0,00</strong> км</div>
+        <div class="moon-goal" data-km="10.54"><span>Луноход-1</span>10,54 км</div>
+        <div class="moon-goal" data-km="39.16"><span>Луноход-2</span>39,16 км</div>
+      </div>
       <div class="moon-track">
         <canvas aria-hidden="true"></canvas>
-        <button data-scene="ride" aria-label="Прыгнуть на луноходе" aria-describedby="moon-hint"></button>
-        <span class="moon-count"></span>
+        <button data-scene="ride" aria-label="Начать заезд" aria-describedby="moon-hint"></button>
       </div>
       <figcaption id="moon-hint" role="status"></figcaption>
     </figure>
