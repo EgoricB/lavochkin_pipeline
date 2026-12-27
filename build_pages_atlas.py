@@ -1,4 +1,6 @@
+import argparse
 import csv
+import re
 import hashlib
 import json
 from pathlib import Path
@@ -7,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "docs"
 CORPUS = ROOT / "data/ntrs/research/corpus_v2/documents.jsonl"
 RESULTS = DOCS / "research/ntrs-topic-analysis/artifacts"
-TARGET = DOCS / "index.html"
+TARGET = DOCS / "atlas/index.html"
 LABELS = [
     "Космические программы и технологии", "Езеро и Perseverance",
     "Атмосфера Венеры", "Каталоги космических данных",
@@ -26,9 +28,7 @@ def read_csv(path):
         return list(csv.DictReader(stream))
 
 
-def main():
-    if TARGET.exists():
-        raise SystemExit("docs/index.html already exists. Nothing changed.")
+def corpus_data():
     required = [CORPUS, CORPUS.parent / "manifest.json"] + [
         RESULTS / name for name in [
             "representative_topics.csv", "representative_record_profiles.csv",
@@ -86,6 +86,50 @@ def main():
     if not set(profiles).issubset(seen):
         raise SystemExit("Profiles refer to missing documents.")
     documents.sort(key=lambda row: row["id"])
+    return documents, seeds, required
+
+
+def catalog_data():
+    """Rebuild from the published PostgreSQL snapshot, without access to local PDFs."""
+    catalog = DOCS / "catalog/catalog-data.json"
+    manifest = DOCS / "catalog/catalog-build-manifest.json"
+    summary = json.loads(manifest.read_text(encoding="utf-8"))
+    if digest(catalog) != summary["data_sha256"]:
+        raise SystemExit("Published catalog checksum mismatch.")
+    data = json.loads(catalog.read_text(encoding="utf-8"))
+    model = re.fullmatch(r"nmf-k10-seed(\d+)-[0-9a-f]+", data["model"])
+    if not model or len(data["topics"]) != 10 or summary["topics"] != 10:
+        raise SystemExit("Expected a ten-topic catalog.")
+    documents, seen = [], set()
+    for row in data["documents"]:
+        identifier = str(row["id"])
+        if not identifier or identifier in seen:
+            raise SystemExit("Empty or duplicate catalog ID.")
+        seen.add(identifier)
+        weights = row["weights"]
+        if weights is not None and (
+            len(weights) != 10 or any(not 0 <= w <= 1 for w in weights)
+            or abs(sum(weights) - 1) > 1e-8
+        ):
+            raise SystemExit(f"Invalid normalized profile: {identifier}")
+        documents.append({
+            "id": identifier, "title": row["title"], "abstract": row["abstract"],
+            "hasFulltext": row["has_text"], "weights": weights,
+            "leading": weights.index(max(weights)) if weights else None,
+        })
+    modeled = sum(d["weights"] is not None for d in documents)
+    if len(documents) != summary["documents"] or modeled != summary["profile_documents"]:
+        raise SystemExit("Unexpected catalog or profile count.")
+    documents.sort(key=lambda row: row["id"])
+    return documents, {int(model[1])}, [catalog, manifest, RESULTS / "representative_topics.csv"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build docs/atlas/ from the public catalog.")
+    parser.add_argument("--from-corpus", action="store_true", help="Use local JSONL and NMF exports instead.")
+    args = parser.parse_args()
+    documents, seeds, required = corpus_data() if args.from_corpus else catalog_data()
+    modeled = sum(d["weights"] is not None for d in documents)
     topics = []
     for row in read_csv(RESULTS / "representative_topics.csv"):
         if int(row["k"]) != 10:
@@ -109,23 +153,23 @@ def main():
 
     data = {
         "documents": documents, "topics": topics, "seed": next(iter(seeds)),
-        "sources": [{"path": str(path.relative_to(ROOT)), "sha256": digest(path)} for path in required],
+        "sources": [{"path": path.relative_to(ROOT).as_posix(), "sha256": digest(path)} for path in required],
     }
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     html = TEMPLATE.replace("__PAYLOAD__", payload)
-    DOCS.mkdir(exist_ok=True)
-    TARGET.write_text(html, encoding="utf-8")
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    TARGET.write_text(html, encoding="utf-8", newline="\n")
     (DOCS / ".nojekyll").touch(exist_ok=True)
     (DOCS / "atlas-build-manifest.json").write_text(json.dumps({
         "representation": "title + abstract, k=10; all corpus records in catalog",
-        "documents": len(documents), "modeled": len(profiles), "seed": data["seed"],
+        "documents": len(documents), "modeled": modeled, "seed": data["seed"],
         "sources": data["sources"], "generator_sha256": digest(Path(__file__)),
         "html_sha256": digest(TARGET),
         "limitations": ["No independent classification validation.", "Initialization stability is not classification confidence.", "No full text, local path or credentials included in published document records."],
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    }, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
     print("PAGES ATLAS BUILT")
-    print(json.dumps({"catalog_records": len(documents), "modeled_records": len(profiles), "html_bytes": TARGET.stat().st_size}, indent=2))
-    print("Preview: python -m http.server 8000 --directory docs")
+    print(json.dumps({"catalog_records": len(documents), "modeled_records": modeled, "html_bytes": TARGET.stat().st_size}, indent=2))
+    print("Preview: python -m http.server 8000 --bind 127.0.0.1 --directory docs")
 
 
 TEMPLATE = r"""<!doctype html>
@@ -137,7 +181,7 @@ TEMPLATE = r"""<!doctype html>
 <header><div class="eyebrow">Lavochkin Pipeline / Research Atlas / v1.0</div>
 <h1>Атлас корпуса<br>NASA NTRS</h1>
 <p class="muted">Интерактивная исследовательская карта: содержание коллекции, устойчивость тематических компонентов и каталог записей.</p>
-<nav><a href="#analytics">Аналитика</a><a href="#catalog">Каталог</a><a href="research/ntrs-topic-analysis/README.md">Научный отчёт · Markdown</a><a href="#method">Метод и ограничения</a></nav></header>
+<nav><a href="../">← Луна-10</a><a href="../catalog/">Каталог NTRS</a><a href="#analytics">Аналитика</a><a href="#catalog">Выборка</a><a href="https://github.com/EgoricB/lavochkin_pipeline/blob/main/docs/research/ntrs-topic-analysis/README.md">Научный отчёт · Markdown</a><a href="#method">Метод и ограничения</a></nav></header>
 <div class="cards" id="cards"></div>
 <div class="notice">Компоненты NMF — не подтверждённые классы документов. Вес — не вероятность правильной классификации. Показана базовая модель по названиям и аннотациям; 11 записей без аннотаций не имеют профиля.</div>
 <section id="analytics"><div class="grid"><div class="panel"><h2>Карта содержания</h2><div class="toolbar"><label for="metric">Показатель</label><select id="metric"><option value="count">Записи с ведущим компонентом</option><option value="mean">Средний относительный вес</option></select></div><p class="muted"><small>Нажмите на строку: откроется описание и отфильтруется каталог. Повторное нажатие снимает фильтр.</small></p><div id="topicbars"></div></div>
@@ -145,7 +189,7 @@ TEMPLATE = r"""<!doctype html>
 <div class="grid"><div class="panel"><h2>Устойчивость компонентов</h2><p class="muted"><small>Средняя косинусная близость к сопоставленным компонентам девяти других инициализаций. Не оценка точности.</small></p><div id="stability"></div></div>
 <div class="panel"><h2>Смешанность профилей</h2><div class="toolbar"><label for="distribution">Распределение</label><select id="distribution"><option value="max">Максимальный вес</option><option value="gap">Разница двух наибольших весов</option></select></div><div id="histogram"></div><p id="mixedsummary" class="muted"></p></div></div></section>
 <section id="catalog" class="panel"><h2>Каталог материалов</h2><div class="toolbar"><label for="search">Поиск</label><input id="search" placeholder="NTRS ID, название, аннотация" style="flex:1;min-width:220px"><label for="filter">Компонент</label><select id="filter"><option value="all">Все записи</option><option value="none">Без модельного профиля</option></select><button id="reset">Сбросить</button><button id="download">Скачать выборку CSV</button></div><p id="resultcount" class="muted" aria-live="polite"></p><div class="tablewrap"><table><thead><tr><th>NTRS ID</th><th>Название</th><th>Ведущий компонент</th><th>Макс. вес</th></tr></thead><tbody id="records"></tbody></table></div><div class="toolbar" style="margin-top:16px"><button id="prev">Назад</button><span id="pageinfo"></span><button id="next">Далее</button></div></section>
-<section id="method" class="panel"><h2>Метод и границы интерпретации</h2><p>Единица анализа — запись каталога. Название и аннотация объединены по одному разу. TF–IDF + NMF, k = 10. Все записи имеют равный вес при вычислении средних. Ведущий компонент — компонент с максимальным весом, а не единственная установленная тема.</p><p>Русские подписи — интерпретации терминов и характерных записей. Состав корпуса и инициализация меняют некоторые компоненты. Особенно нестабильно отдельное выделение плазмы и магнитных полей. Каталоги данных выделены по типу материала; остальные компоненты преимущественно предметные.</p><p>Портал — статический снимок опубликованных результатов, не подключение к PostgreSQL. Поиск выполняется в браузере. PDF и полные тексты не включены. Год публикации не выводится из NTRS ID. Полнота сбора, музейная релевантность и точность классификации не установлены.</p><details><summary>Файлы и происхождение</summary><p><a href="research/ntrs-topic-analysis/artifacts/representative_topics.csv">Терминные профили</a> · <a href="research/ntrs-topic-analysis/artifacts/representative_record_profiles.csv">Документные профили</a> · <a href="atlas-build-manifest.json">Манифест сборки</a></p><p id="seedinfo"></p></details></section>
+<section id="method" class="panel"><h2>Метод и границы интерпретации</h2><p>Единица анализа — запись каталога. Название и аннотация объединены по одному разу. TF–IDF + NMF, k = 10. Все записи имеют равный вес при вычислении средних. Ведущий компонент — компонент с максимальным весом, а не единственная установленная тема.</p><p>Русские подписи — интерпретации терминов и характерных записей. Состав корпуса и инициализация меняют некоторые компоненты. Особенно нестабильно отдельное выделение плазмы и магнитных полей. Каталоги данных выделены по типу материала; остальные компоненты преимущественно предметные.</p><p>Портал — статический снимок опубликованных результатов, не подключение к PostgreSQL. Поиск выполняется в браузере. PDF и полные тексты не включены. Год публикации не выводится из NTRS ID. Полнота сбора, музейная релевантность и точность классификации не установлены.</p><details><summary>Файлы и происхождение</summary><p><a href="../research/ntrs-topic-analysis/artifacts/representative_topics.csv">Терминные профили</a> · <a href="../research/ntrs-topic-analysis/artifacts/representative_record_profiles.csv">Документные профили</a> · <a href="../atlas-build-manifest.json">Манифест сборки</a></p><p id="seedinfo"></p></details></section>
 <div class="footer">Независимый исследовательский проект. Не официальная система NASA, НПО Лавочкина или музея. Значения округлены только при отображении.</div>
 </main><dialog id="detail"><button class="close" id="close">Закрыть</button><div id="detailbody"></div></dialog>
 <script type="application/json" id="data">__PAYLOAD__</script>

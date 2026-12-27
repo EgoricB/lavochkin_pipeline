@@ -199,8 +199,8 @@ def main():
         required=True,
         help="Конкретная папка результата search с evidence.json и audit.json",
     )
-    p.add_argument('--search-root',type=Path,default=Path(r'C:\main\proj\Lav_1\data\research\verified-search'))
-    p.add_argument('--output-root',type=Path,default=Path(r'C:\main\proj\Lav_1\data\research\item-review'))
+    p.add_argument('--search-root',type=Path,default=Path("data/research/verified-search"))
+    p.add_argument('--output-root',type=Path,default=Path("data/research/item-review"))
     p.add_argument('--device',choices=['auto','cuda','cpu'],default='auto')
     p.add_argument('--batch-size',type=int,default=2)
     p.add_argument('--margin',type=float,default=.5)
@@ -249,26 +249,62 @@ def semantic_duplicate(vector,previous,threshold):
     return any(old is not None and float(vector @ old)>=threshold for old in previous)
 
 
-def document_vectors(proposals,config,device):
-    import gc
+def proposal_vectors(proposals, model):
+    """Pool all token windows, including excerpts longer than a single embedding."""
     import numpy as np
+    from .models import split_exact
+
+    tokenizer = model.tokenizer
+    budget = model.max_seq_length - tokenizer.num_special_tokens_to_add(pair=False)
+    chunks = []
+    groups = []
+    for proposal in proposals:
+        text = proposal["text"]
+        start = len(chunks)
+        if len(tokenizer(text, truncation=False)["input_ids"]) <= model.max_seq_length:
+            chunks.append(text)
+        else:
+            for a, b in split_exact(text, tokenizer, budget, overlap=0):
+                window = text[a:b]
+                if len(tokenizer(window, truncation=False)["input_ids"]) > model.max_seq_length:
+                    raise ValueError("Embedding window exceeds the token budget after splitting")
+                chunks.append(window)
+        groups.append((start, len(chunks)))
+        proposal["embedding_windows"] = len(chunks) - start
+    if not chunks:
+        return [None] * len(proposals)
+    vectors = model.encode(
+        chunks, prompt="", normalize_embeddings=True, convert_to_numpy=True,
+        batch_size=16, show_progress_bar=False,
+    )
+    if len(vectors) != len(chunks) or not np.isfinite(vectors).all():
+        raise ValueError("Invalid deduplication embeddings")
+    result = []
+    for start, stop in groups:
+        if start == stop:
+            result.append(None)
+            continue
+        vector = vectors[start:stop].mean(axis=0)
+        norm = float(np.linalg.norm(vector))
+        result.append(vector / norm if norm else None)
+    return result
+
+
+def document_vectors(proposals, config, device):
+    import gc
     import torch
     from sentence_transformers import SentenceTransformer
-    model=SentenceTransformer(config['model'],revision=config['revision'],device=device,local_files_only=True)
-    result=[None]*len(proposals)
-    ids=[]
-    for i,p in enumerate(proposals):
-        if len(model.tokenizer(p['text'],truncation=False)['input_ids'])<=model.max_seq_length:ids.append(i)
-    if ids:
-        vectors=model.encode([proposals[i]['text'] for i in ids],prompt='',normalize_embeddings=True,
-                             convert_to_numpy=True,batch_size=16,show_progress_bar=False)
-        if not np.isfinite(vectors).all():raise ValueError('Invalid deduplication embeddings')
-        for i,value in zip(ids,vectors):
-            norm=float(np.linalg.norm(value))
-            if norm>0:result[i]=value/norm
-    del model
-    gc.collect()
-    if torch.cuda.is_available():torch.cuda.empty_cache()
-    return result
+
+    model = SentenceTransformer(
+        config["model"], revision=config["revision"], device=device, local_files_only=True,
+    )
+    try:
+        return proposal_vectors(proposals, model)
+    finally:
+        del model
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
 
 if __name__=='__main__':main()

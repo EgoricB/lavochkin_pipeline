@@ -7,7 +7,7 @@ from getpass import getpass
 
 HTML = r"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Каталог NTRS</title>
 <style>body{font:16px system-ui;max-width:1050px;margin:30px auto;padding:15px}input,select,button{padding:8px;margin:5px;max-width:95%}article{padding:15px 0;border-bottom:1px solid #ddd}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#175ab5}</style>
-<a href="../">← Атлас</a><h1>Каталог NASA NTRS</h1><p id="status">Загрузка…</p>
+<nav><a href="../atlas/">← Атлас тем</a> · <a href="../">Луна-10</a></nav><h1>Каталог NASA NTRS</h1><p id="status">Загрузка…</p>
 <p>Статический снимок PostgreSQL. Поиск по названию, аннотации и ID. Полные тексты и PDF в эту публикацию не включены.</p>
 <div id="catalog"><form id="form"><input id="q" placeholder="Поиск"><select id="topic"><option value="">Все темы</option></select><label>Минимальный вес <input id="weight" type="number" min="0" max="1" step="0.01" value="0.2"></label><select id="text"><option value="">Все документы</option><option value="yes">С текстом в БД</option><option value="no">Без текста в БД</option></select><button>Найти</button></form><p id="count"></p><button id="csv">Экспорт подборки CSV</button><div id="results"></div><button id="prev">Назад</button><span id="page"></span><button id="next">Вперёд</button></div><div id="card" hidden></div>
 <script>

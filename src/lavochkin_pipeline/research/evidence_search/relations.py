@@ -238,8 +238,8 @@ def main():
         required=True,
         help="Конкретная папка результата search с evidence.json и audit.json",
     )
-    p.add_argument('--search-root',type=Path,default=Path(r'C:\main\proj\Lav_1\data\research\verified-search'))
-    p.add_argument('--output-root',type=Path,default=Path(r'C:\main\proj\Lav_1\data\research\structured-answers'))
+    p.add_argument('--search-root',type=Path,default=Path("data/research/verified-search"))
+    p.add_argument('--output-root',type=Path,default=Path("data/research/structured-answers"))
     p.add_argument('--model',default='qwen3:8b');p.add_argument('--mission')
     p.add_argument('--max-parents',type=int,default=24);p.add_argument('--context',type=int,default=8192)
     p.add_argument('--open-report',action='store_true')

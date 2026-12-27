@@ -5,10 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lavochkin_pipeline"
 version = "0.1.0"
-description = "Reproducible document processing with an experimental ML scheduler"
+description = "Versioned NASA NTRS document catalog, topic analysis and evidence retrieval"
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = ["psycopg[binary]>=3.3,<4"]
+requires-python = ">=3.12"
+dependencies = ["psycopg[binary]>=3.3,<4", "numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+search = [
+    "torch>=2.2",
+    "sentence-transformers>=3",
+    "transformers>=4.41",
+    "huggingface-hub>=0.23",
+    "sentencepiece>=0.2",
+]
+
+[project.scripts]
+lavochkin-search = "lavochkin_pipeline.research.evidence_search.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

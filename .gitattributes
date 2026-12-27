@@ -1,0 +1,6 @@
+# Preserve byte-for-byte inputs and published checksums on Windows and Linux.
+build_pages_atlas.py text eol=lf
+docs/catalog/catalog-data.json -text
+docs/catalog/catalog-build-manifest.json -text
+docs/atlas/index.html -text
+docs/atlas-build-manifest.json -text
